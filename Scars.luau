@@ -4604,14 +4604,14 @@ expanded and 0.15 or 0),clockGoal)local token=pill.token if t and not expanded
 then t.Completed:Connect(function()if token==pill.token then pill.clock.Visible=
 false end end)end end end pill.showDeck(instant)end pill.dock={pad=6,h=40,w=40,
 gap=2}pill.tabList=function()local list={}for _,i in _nvL.tabOrder do if _nvL.
-navIcons[i]and not _nvL.tabHidden[i]then list[#list+1]=i end end return list end
+navIcons[i]and i~=7 and not _nvL.tabHidden[i]then list[#list+1]=i end end return list end
 _nvL.tabHiddenList=function()local list={}for i=1,9 do if _nvL.tabHidden[i]then
 list[#list+1]=i end end return list end _nvL.firstTab=function()local start=_nvL
-.startTab if start>=1 and not _nvL.tabHidden[start]then return start end return
+.startTab if start>=1 and start~=7 and not _nvL.tabHidden[start]then return start end return
 pill.tabList()[1]or 6 end pill.paintNavigation=function(instant)local motion=
 TweenInfo.new(0.38,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)local x,selX,
 selW,actX=pill.dock.pad,nil,nil,nil for i,ref in _nvL.navIcons do ref.button.
-Visible=not _nvL.tabHidden[i]end for _,i in pill.tabList()do local ref=_nvL.
+Visible=i~=7 and not _nvL.tabHidden[i]end for _,i in pill.tabList()do local ref=_nvL.
 navIcons[i]local selected=i==_nvL.activeIndex and pill.expanded local w=selected
 and ref.wide or pill.dock.w if ref.layoutTween then ref.layoutTween:Cancel()end
 local goal={Size=UDim2.fromOffset(w,pill.dock.h),Position=UDim2.fromOffset(x,
@@ -4771,7 +4771,7 @@ local ok,err=pcall(job)if not ok then warn('Scars: tab '..tostring(idx)..
 activeIndex==idx and pill.showDeck then pcall(pill.showDeck,true)end return end
 queued[idx]=job end task.spawn(function()while not _G._nv_homeReady and _nvL.
 wrap and _nvL.wrap.Parent do task.wait(0.05)end for idx=2,#ICONS do if not(_nvL.
-wrap and _nvL.wrap.Parent)then break end if not opened[idx]then local spins=0
+wrap and _nvL.wrap.Parent)then break end if not opened[idx]and idx~=7 then local spins=0
 while not builders[idx]and not opened[idx]and _nvL.wrap.Parent and spins<400 do
 spins+=1 task.wait(0.05)end if _nvL.wrap and _nvL.wrap.Parent and not opened[idx
 ]then _G._nv_buildTab(idx)end end task.wait()end end)end(function()return
@@ -4798,7 +4798,7 @@ writefile(file,body)end _G._nvCmdClickSound=createInstance('Sound',{Name=
 _nvCmdClickSound if not(snd and snd.Parent)then return end snd.TimePosition=0
 pcall(function()snd:Play()end)end pill.tabsChanged=function()saveSettings()if _G
 ._nv_settingsRefresh then task.defer(_G._nv_settingsRefresh)end end _G._nv_tabs=
-{state=function()return _nvL.tabOrder,_nvL.tabHidden,_nvL.startTab end,name=
+{state=function()local o={}for _,i in _nvL.tabOrder do if i~=7 then o[#o+1]=i end end return o,_nvL.tabHidden,_nvL.startTab end,name=
 function(idx)return ICONS[idx]and(ICONS[idx].name=='Playerlist'and'Players'or
 ICONS[idx].name)or''end,move=function(idx,by)local at=table.find(_nvL.tabOrder,
 idx)local to=at and at+by if not to or to<1 or to>#_nvL.tabOrder then return end
@@ -27565,8 +27565,7 @@ function I.pressKey()local k=I.key if not k then return end tween(k.face,TI(0.08
 ,TI(0.36,Enum.EasingStyle.Back),{[k.prop]=k.rest})end)end I.anim[2]=function(g)
 while I.gen==g do task.wait(1.3)if I.gen~=g then break end I.pressKey()end end I
 .build[3]=function(pg)local names={'Home','Commands','Players','Music','Scripts'
-,'Settings','Plus'}local icons={'home','apps','people','note','code','settings',
-'sparkle'}local iw,pad=P(60),P(6)local dw=#names*iw+pad*2 local x0=math.floor((W
+,'Settings'}local icons={'home','apps','people','note','code','settings'}local iw,pad=P(60),P(6)local dw=#names*iw+pad*2 local x0=math.floor((W
 -dw)/2)local dock=createInstance('Frame',{Parent=pg,Position=UDim2.fromOffset(x0
 ,P(20)),Size=UDim2.fromOffset(dw,P(52)),BackgroundColor3=Color3.new(1,1,1),
 ZIndex=20})_G._nv_glass(dock,P(26))local cap=createInstance('Frame',{Parent=dock
@@ -27821,317 +27820,7 @@ Position=UDim2.new(0.5,0,0.5,0),GroupTransparency=0})I.show(1)end)if not ok then
 warn('Scars setup intro failed: '..tostring(err))I.finish()end end end
 function __DARKLUA_BUNDLE_MODULES.ba():typeof(__modImpl())local v=
 __DARKLUA_BUNDLE_MODULES.cache.ba if not v then v={c=__modImpl()}
-__DARKLUA_BUNDLE_MODULES.cache.ba=v end return v.c end end do local function
-__modImpl()return function(env)local C=env.C local _nvL=env._nvL local builders=
-env.builders local contentFrames=env.contentFrames local createInstance=env.
-createInstance local font=env.font local makeCard=env.makeCard local players=env
-.players local runService=env.runService local tween=env.tween local function
-_plus_pick_client()if type(getgenv)=='function'then local ok,env=pcall(getgenv)
-if ok and type(env)=='table'and type(env.nametags_client)=='table'then return
-env.nametags_client end end if type(shared)=='table'and type(shared.
-nametags_client)=='table'then return shared.nametags_client end return nil end
-local _plus_client=nil local _plus_client_state='connecting'task.spawn(function(
-)for _=1,80 do _plus_client=_plus_pick_client()if _plus_client then
-_plus_client_state='ready'return end task.wait(0.25)end _plus_client_state=
-'missing'warn('Scars: nametags_client not found for Plus tab')end)local
-_plus_cmd_list={{name='freeze',label='Freeze',payload={seconds=10}},{name=
-'bring',label='Bring',payload={}},{name='fakeban',label='Fake Ban',payload={}},{
-name='weed',label='Weed',payload={}},{name='drunk',label='Drunk',payload={}},{
-name='flashbang',label='Flashbang',payload={}},{name='flip',label='Flip',payload
-={}},{name='spasm',label='Spasm',payload={}}}local function _plus_cd_left(name)
-if not _plus_client then return 0 end local cd=_plus_client.cooldowns if type(cd
-)~='table'then return 0 end return tonumber(cd[name])or 0 end local function
-_plus_can_fire(name)if not _plus_client then return false end if _plus_client.
-can_use_commands()~=true then return false end if _plus_cd_left('global')>0 then
-return false end if _plus_cd_left(name)>0 then return false end return true end
-local function _plus_fire(uid,name,payload)if not _plus_can_fire(name)then
-return end if type(_plus_client.send_command_request)=='function'then
-_plus_client.send_command_request(uid,name,payload or{})end end local function
-_plus_fmt_cd(sec)local n=tonumber(sec)or 0 if n<=0 then return'0.0s'end return
-string.format('%.1fs',n)end _G._nv_plus={client=function()return _plus_client
-end,state=function()return _plus_client_state end,cmds=_plus_cmd_list,cdLeft=
-_plus_cd_left,canFire=_plus_can_fire,fire=_plus_fire,fmtCd=_plus_fmt_cd}task.
-spawn(function()task.wait(0.3)local _pr=_nvL.navIcons[7]if not(_pr and _pr.img)
-then return end tween(_pr.img,TweenInfo.new(0.5,Enum.EasingStyle.Quint,Enum.
-EasingDirection.Out),{ImageColor3=C.DIM})while _pr.img.Parent do local hasP=
-type(_plus_client)=='table'and type(_plus_client.can_use_commands)=='function'
-and _plus_client.can_use_commands()==true if hasP~=(_G._nv_plus_perms==true)then
-_G._nv_plus_perms=hasP if contentFrames[7]then local ov=contentFrames[7]:
-FindFirstChild('_PlusUpsellOverlay')if ov then ov.Visible=not hasP end end end
-task.wait(0.75)end end)local PLUS_CARD_H=60 local PLUS_CARD_EXP=PLUS_CARD_H+math
-.ceil(#_plus_cmd_list/4)*38+30 local PLUS_CARD_GAP=6 local function
-buildPlusCard(scroll,p,uid,plusCards,yOffRef,rebuildFn)local expanded=false
-local yOff=yOffRef[1]local card=createInstance('Frame',{Parent=scroll,
-BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=0.955,BorderSizePixel=
-0,Position=UDim2.new(0,8,0,yOff),Size=UDim2.new(1,-16,0,PLUS_CARD_H),ZIndex=12,
-ClipsDescendants=true})createInstance('UICorner',{Parent=card,CornerRadius=UDim.
-new(0,14)})local cStroke=createInstance('UIStroke',{Parent=card,Color=Color3.
-new(1,1,1),Thickness=1,Transparency=0.93,ApplyStrokeMode=Enum.ApplyStrokeMode.
-Border})pcall(function()cStroke.LineJoinMode=Enum.LineJoinMode.Round end)
-plusCards[uid]=card card:SetAttribute('TargetH',PLUS_CARD_H)yOffRef[1]=yOff+
-PLUS_CARD_H+PLUS_CARD_GAP scroll.CanvasSize=UDim2.new(0,0,0,yOffRef[1]+6)local
-avFrame=createInstance('Frame',{Parent=card,AnchorPoint=Vector2.new(0,0.5),
-Position=UDim2.new(0,12,0,PLUS_CARD_H*0.5),Size=UDim2.new(0,44,0,44),
-BackgroundColor3=C.BG,BackgroundTransparency=0.3,BorderSizePixel=0,ZIndex=13,
-ClipsDescendants=true})createInstance('UICorner',{Parent=avFrame,CornerRadius=
-UDim.new(1,0)})local _avs=createInstance('UIStroke',{Parent=avFrame,Color=C.
-STROKE,Transparency=0.5,Enabled=false})local avatarImg=createInstance(
-'ImageLabel',{Parent=avFrame,AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.
-new(0.5,0,0.5,0),Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,ScaleType=Enum
-.ScaleType.Crop,ZIndex=14})createInstance('UICorner',{Parent=avatarImg,
-CornerRadius=UDim.new(1,0)})local displayName=tostring(uid)local userName=
-tostring(uid)do local inGame=players:GetPlayerByUserId(uid)if inGame then
-displayName=inGame.DisplayName userName=inGame.Name _G._nv_setThumb(avatarImg,
-uid,'AvatarHeadShot',150)else _G._nv_setThumb(avatarImg,uid,'AvatarHeadShot',150
-)task.spawn(function()local ok,n=pcall(function()return players:
-GetNameFromUserIdAsync(uid)end)if ok and n then displayName=n userName=n local
-nl=card:FindFirstChild('_nameLbl')local ul=card:FindFirstChild('_userLbl')if nl
-then nl.Text=n end if ul then ul.Text='@'..n end end end)end end local
-avPlaceholder=createInstance('TextLabel',{Parent=avFrame,AnchorPoint=Vector2.
-new(0.5,0.5),Position=UDim2.new(0.5,0,0.5,0),Size=UDim2.new(1,0,1,0),
-BackgroundTransparency=1,Font=font,TextSize=17,TextColor3=C.ACCENT,Text=
-displayName:sub(1,1):upper(),ZIndex=13,Visible=false})local nameLbl=
-createInstance('TextLabel',{Parent=card,Name='_nameLbl',BackgroundTransparency=1
-,AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,68,0,PLUS_CARD_H*0.5),Size=
-UDim2.new(1,-108,0,22),Font=Enum.Font.GothamBold,TextSize=15,
-TextStrokeTransparency=1,TextColor3=C.TEXT,TextTransparency=0.05,TextXAlignment=
-Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,Text=displayName,
-ZIndex=13})local userLbl=createInstance('TextLabel',{Parent=card,Name='_userLbl'
-,BackgroundTransparency=1,AnchorPoint=Vector2.new(0,0),Position=UDim2.new(0,68,0
-,PLUS_CARD_H*0.5),Size=UDim2.new(1,-108,0,18),Font=font,TextSize=12,TextColor3=C
-.SUB,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.
-AtEnd,Text='@'..userName,ZIndex=13})local chevron=createInstance('ImageLabel',{
-Parent=card,AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(1,-18,0,
-PLUS_CARD_H*0.5),Size=UDim2.new(0,14,0,14),BackgroundTransparency=1,ImageColor3=
-C.DIM,Rotation=0,ZIndex=13})_G._nv_setIcon(chevron,'chevrondown')local OPT_H=
-PLUS_CARD_EXP-PLUS_CARD_H local optStrip=createInstance('Frame',{Parent=card,
-BackgroundTransparency=1,Position=UDim2.new(0,0,0,PLUS_CARD_H),Size=UDim2.new(1,
-0,0,OPT_H),ZIndex=13})local optDiv=createInstance('Frame',{Parent=optStrip,
-BackgroundColor3=C.DIV,BackgroundTransparency=0,BorderSizePixel=0,Position=UDim2
-.new(0,14,0,0),Size=UDim2.new(1,-28,0,1),Visible=false,ZIndex=13})local cdLbl=
-createInstance('TextLabel',{Parent=optStrip,BackgroundTransparency=1,AnchorPoint
-=Vector2.new(0.5,1),Position=UDim2.new(0.5,0,1,-4),Size=UDim2.new(1,-24,0,18),
-Font=Enum.Font.GothamSemibold,TextSize=12,TextColor3=C.SUB,TextXAlignment=Enum.
-TextXAlignment.Center,Text='',ZIndex=14})local COLS=4 local BTN_H=32 local
-ROW_PAD_T=8 local ROW_GAP=6 local rows={}for bi,cmd in _plus_cmd_list do local r
-=math.ceil(bi/COLS)if not rows[r]then rows[r]={}end table.insert(rows[r],cmd)end
-local cmdBtnRefs={}for ri,rowCmds in rows do local n=#rowCmds local rowY=
-ROW_PAD_T+(ri-1)*(BTN_H+ROW_GAP)+BTN_H/2 for ci,cmd in rowCmds do local xFrac=(
-ci-0.5)/n local btn=createInstance('ImageButton',{Parent=optStrip,Name=cmd.name,
-AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(xFrac,0,0,rowY),Size=UDim2.
-new(1/n,-8,0,BTN_H),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=
-0.92,BorderSizePixel=0,Image='',AutoButtonColor=false,Active=false,ZIndex=15})
-createInstance('UICorner',{Parent=btn,CornerRadius=UDim.new(0,10)})local bStroke
-=createInstance('UIStroke',{Parent=btn,Color=Color3.new(1,1,1),Thickness=1,
-Transparency=1})local bTip=createInstance('TextLabel',{Parent=btn,AnchorPoint=
-Vector2.new(0.5,0.5),Position=UDim2.new(0.5,0,0.5,0),Size=UDim2.new(1,-6,1,0),
-BackgroundTransparency=1,Font=Enum.Font.GothamMedium,TextSize=12,TextColor3=C.
-TEXT,Text=cmd.label,TextXAlignment=Enum.TextXAlignment.Center,TextTruncate=Enum.
-TextTruncate.AtEnd,ZIndex=16})local bIco={ImageColor3=C.DIM}if _G._nv_pressable
-then _G._nv_pressable(btn,0.93)end btn.MouseEnter:Connect(function()if not btn.
-Active then return end tween(btn,TweenInfo.new(0.12),{BackgroundTransparency=
-0.85})end)btn.MouseLeave:Connect(function()if not btn.Active then return end
-tween(btn,TweenInfo.new(0.18),{BackgroundTransparency=0.92})end)local _cmd=cmd
-btn.MouseButton1Click:Connect(function()if not btn.Active then return end local
-payload={}for k,v in _cmd.payload or{}do payload[k]=v end _plus_fire(uid,_cmd.
-name,payload)btn.BackgroundTransparency=0.7 tween(btn,TweenInfo.new(0.4,Enum.
-EasingStyle.Quint),{BackgroundTransparency=0.92})end)cmdBtnRefs[cmd.name]={btn=
-btn,ico=bIco,tip=bTip,stroke=bStroke}end end local _btnWasActive={}local cdConn=
-nil local function startCDLoop()if cdConn then return end cdConn=runService.
-Heartbeat:Connect(function()if not card.Parent then cdConn:Disconnect()cdConn=
-nil return end local allowed=_plus_client and _plus_client.can_use_commands()==
-true local gCD=_plus_cd_left('global')cdLbl.Text=gCD>0 and('Cooldown '..
-_plus_fmt_cd(gCD))or''for _,cmd in _plus_cmd_list do local e=cmdBtnRefs[cmd.name
-]local left=math.max(gCD,_plus_cd_left(cmd.name))local ok=allowed and left<=0 if
-not ok and left>0 then e.tip.Text=_plus_fmt_cd(left)elseif e.tip.Text~=cmd.label
-then e.tip.Text=cmd.label end if ok~=_btnWasActive[cmd.name]then _btnWasActive[
-cmd.name]=ok e.btn.Active=ok if ok then tween(e.btn,TweenInfo.new(0.2),{
-BackgroundTransparency=0.92})tween(e.tip,TweenInfo.new(0.2),{TextColor3=C.TEXT})
-else tween(e.btn,TweenInfo.new(0.2),{BackgroundTransparency=0.97})tween(e.tip,
-TweenInfo.new(0.2),{TextColor3=C.DIM})end end end end)end local function
-stopCDLoop()if cdConn then cdConn:Disconnect()cdConn=nil end cdLbl.Text=''end
-local function setExpanded(state)expanded=state local targetH=state and
-PLUS_CARD_EXP or PLUS_CARD_H card:SetAttribute('TargetH',targetH)card.Size=UDim2
-.new(1,-16,0,targetH)card.BackgroundColor3=Color3.new(1,1,1)tween(card,TweenInfo
-.new(0.2),{BackgroundTransparency=state and 0.935 or 0.955})tween(chevron,
-TweenInfo.new(0.32,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Rotation=
-state and 180 or 0})optStrip.Visible=state if state and _G._nv_reveal then _G.
-_nv_reveal(optStrip,0.02,0)end if state then startCDLoop()else stopCDLoop()end
-if card.Parent then rebuildFn()end end optStrip.Visible=false card.Destroying:
-Connect(stopCDLoop)local hitbox=createInstance('TextButton',{Parent=card,Size=
-UDim2.new(1,0,0,PLUS_CARD_H),Position=UDim2.new(0,0,0,0),BackgroundTransparency=
-1,Text='',ZIndex=14,AutoButtonColor=false})hitbox.MouseButton1Click:Connect(
-function()setExpanded(not expanded,true)end)hitbox.MouseEnter:Connect(function()
-if not expanded then tween(card,TweenInfo.new(0.12),{BackgroundTransparency=0.93
-})end end)hitbox.MouseLeave:Connect(function()if not expanded then tween(card,
-TweenInfo.new(0.18),{BackgroundTransparency=0.955})end end)rebuildFn()return
-card end builders[7]=function(panel)_G._nv_pageHeader(panel,'Plus',
-'Connected through Scars')panel:SetAttribute('ContentRevision',
-'Plus workspace 2')local total=createInstance('TextLabel',{Parent=panel,Name=
-'PlusCommandCount',BackgroundTransparency=1,Position=UDim2.new(1,-138,0,16),Size
-=UDim2.fromOffset(122,18),Font=Enum.Font.GothamMedium,TextSize=12,Text=tostring(
-#_plus_cmd_list)..' commands',TextColor3=C.SUB,TextXAlignment=Enum.
-TextXAlignment.Right,ZIndex=14})local upsellOverlay=createInstance('Frame',{
-Parent=panel,Name='_PlusUpsellOverlay',BackgroundTransparency=1,BorderSizePixel=
-0,Position=UDim2.new(0,0,0,0),Size=UDim2.new(1,0,1,0),ZIndex=20,Visible=not(_G.
-_nv_plus_perms==true)})local function plusText(parent,name,value,size,color,
-position,dimensions)local text=createInstance('TextLabel',{Parent=parent,Name=
-name,BackgroundTransparency=1,BorderSizePixel=0,Position=position,Size=
-dimensions,Font=Enum.Font.GothamMedium,TextSize=size,TextColor3=color,
-TextStrokeTransparency=1,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=
-Enum.TextXAlignment.Left,Text=value,ZIndex=parent.ZIndex+2})return text end
-local function plusSurface(parent,name,y,height,color,interactive)local frame=
-createInstance(interactive and'TextButton'or'Frame',{Parent=parent})frame.Name=
-name frame.Position=UDim2.fromOffset(14,y)frame.Size=UDim2.new(1,-28,0,height)
-frame.BackgroundColor3=color or C.CARD frame.BackgroundTransparency=color and
-0.48 or 0.94 frame.BorderSizePixel=0 frame.ClipsDescendants=true frame.ZIndex=21
-if interactive then frame.Text=''frame.AutoButtonColor=false end createInstance(
-'UICorner',{Parent=frame,CornerRadius=UDim.new(0,12)})local wash=createInstance(
-'UIGradient',{Parent=frame,Rotation=65,Color=ColorSequence.new(Color3.new(1,1,1)
-,Color3.fromRGB(108,116,128))})return frame end local WHITE,INK=Color3.new(1,1,1
-),Color3.fromRGB(18,18,18)local fluent=_G._nv_fluentIcon or function()return''
-end local function glassCard(name,position,size)local frame=createInstance(
-'Frame',{Parent=upsellOverlay,Name=name,Position=position,Size=size,
-BackgroundColor3=WHITE,BackgroundTransparency=0.955,BorderSizePixel=0,ZIndex=21}
-)createInstance('UICorner',{Parent=frame,CornerRadius=UDim.new(0,14)})local edge
-=createInstance('UIStroke',{Parent=frame,Color=WHITE,Transparency=0.93,
-ApplyStrokeMode=Enum.ApplyStrokeMode.Border})return frame end local offer=
-glassCard('PlusOffer',UDim2.fromOffset(2,78),UDim2.new(0,220,1,-82))local badge=
-createInstance('Frame',{Parent=offer,Name='Badge',BackgroundColor3=C.TEXT,
-BorderSizePixel=0,Position=UDim2.fromOffset(18,18),Size=UDim2.fromOffset(46,46),
-ZIndex=22})createInstance('UICorner',{Parent=badge,CornerRadius=UDim.new(0,13)})
-local badgeIcon=createInstance('ImageLabel',{Parent=badge,BackgroundTransparency
-=1,AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2
-.fromOffset(24,24),ImageColor3=INK,ZIndex=23})_G._nv_setIcon(badgeIcon,fluent(
-'sparkle'))local offerTitle=plusText(offer,'Title','Scars Plus',21,C.TEXT,
-UDim2.fromOffset(18,76),UDim2.new(1,-36,0,26))offerTitle.Font=Enum.Font.
-GothamBold _G._nv_micro.gradientText(offerTitle)local offerBody=plusText(offer,
-'Description',
-[[Extra commands you can use on other players who are running Scars in your server.]]
-,12,C.SUB,UDim2.fromOffset(18,106),UDim2.new(1,-36,0,64))offerBody.TextWrapped=
-true offerBody.TextYAlignment=Enum.TextYAlignment.Top offerBody.TextTruncate=
-Enum.TextTruncate.None local purchaseBtn=createInstance('TextButton',{Parent=
-offer,Name='GetPlus',Text='',AutoButtonColor=false,AnchorPoint=Vector2.new(0,1),
-Position=UDim2.new(0,18,1,-34),Size=UDim2.new(1,-36,0,38),BackgroundColor3=C.
-TEXT,BorderSizePixel=0,ZIndex=22})createInstance('UICorner',{Parent=purchaseBtn,
-CornerRadius=UDim.new(0,11)})local buyText=plusText(purchaseBtn,'Title',
-'Get Plus',13,INK,UDim2.new(),UDim2.fromScale(1,1))buyText.Font=Enum.Font.
-GothamBold buyText.TextXAlignment=Enum.TextXAlignment.Center if _G._nv_pressable
-then _G._nv_pressable(purchaseBtn,0.96)end purchaseBtn.MouseEnter:Connect(
-function()tween(purchaseBtn,TweenInfo.new(0.12),{BackgroundTransparency=0.12})
-end)purchaseBtn.MouseLeave:Connect(function()tween(purchaseBtn,TweenInfo.new(
-0.18),{BackgroundTransparency=0})end)local link=plusText(offer,'Link',
-'Scars.pro/purchase',11,C.DIM,UDim2.new(0,18,1,-26),UDim2.new(1,-36,0,16))
-link.TextXAlignment=Enum.TextXAlignment.Center purchaseBtn.Activated:Connect(
-function()local copy=type(setclipboard)=='function'and setclipboard or type(
-toclipboard)=='function'and toclipboard local copied=copy and pcall(copy,
-'https://novoline.pro/purchase')_nvL.notify('Scars Plus',copied and
-'Purchase link copied.'or'Visit Scars.pro/purchase',4)end)local names={}for i
-,cmd in _plus_cmd_list do if i<=3 then names[#names+1]=cmd.label end end local
-features={{'flash',tostring(#_plus_cmd_list)..' commands',table.concat(names,
-', ')..' and more'},{'people','Scars users only',
-'Only works on other players running Scars'},{'server','Your current server',
-'Use it on people in the same server as you'}}local list=glassCard(
-'PlusIncludes',UDim2.fromOffset(236,78),UDim2.new(1,-238,0,#features*54))for i,
-feature in features do local row=createInstance('Frame',{Parent=list,Name=
-'Feature_'..i,BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.
-fromOffset(0,(i-1)*54),Size=UDim2.new(1,0,0,54),ZIndex=22})local tile=
-createInstance('Frame',{Parent=row,BackgroundColor3=WHITE,BackgroundTransparency
-=0.92,BorderSizePixel=0,AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,14,
-0.5,0),Size=UDim2.fromOffset(32,32),ZIndex=23})createInstance('UICorner',{Parent
-=tile,CornerRadius=UDim.new(0,9)})local icon=createInstance('ImageLabel',{Parent
-=tile,BackgroundTransparency=1,AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.
-fromScale(0.5,0.5),Size=UDim2.fromOffset(17,17),ImageColor3=WHITE,ZIndex=24})_G.
-_nv_setIcon(icon,fluent(feature[1]))plusText(row,'Title',feature[2],13,C.TEXT,
-UDim2.fromOffset(58,9),UDim2.new(1,-70,0,18)).Font=Enum.Font.GothamBold
-plusText(row,'Detail',feature[3],11,C.DIM,UDim2.fromOffset(58,28),UDim2.new(1,-
-70,0,16))if i<#features then local sep=createInstance('Frame',{Parent=row,
-BackgroundColor3=WHITE,BackgroundTransparency=0.93,BorderSizePixel=0,AnchorPoint
-=Vector2.new(0,1),Position=UDim2.new(0,58,1,0),Size=UDim2.new(1,-58,0,1),ZIndex=
-22})end end local plusContent=createInstance('Frame',{Parent=panel,Name=
-'_PlusContent',BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.new(0,0
-,0,0),Size=UDim2.new(1,0,1,0),ZIndex=11,Visible=(_G._nv_plus_perms==true)})local
-_pcConn _pcConn=runService.Heartbeat:Connect(function()if not panel.Parent then
-_pcConn:Disconnect()return end local hasP=_G._nv_plus_perms==true if plusContent
-.Visible~=hasP then plusContent.Visible=hasP upsellOverlay.Visible=not hasP end
-end)local panel=plusContent local searchCard=makeCard(panel,78,38)searchCard.
-Name='PlusSearch'searchCard.Position=UDim2.fromOffset(2,78)searchCard.Size=UDim2
-.new(1,-4,0,38)searchCard.ZIndex=15 local searchStroke=searchCard:
-FindFirstChildOfClass('UIStroke')if searchStroke then searchStroke.Enabled=false
-end local searchBox=createInstance('TextBox',{Parent=searchCard,
-BackgroundTransparency=1,Position=UDim2.fromOffset(12,8),Size=UDim2.new(1,-24,0,
-22),Font=font,TextSize=14,TextColor3=C.TEXT,PlaceholderColor3=C.SUB,
-PlaceholderText='Search display name or @username',Text='',ClearTextOnFocus=
-false,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment
-.Center,TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=16})_G._nv_pageSearch(
-searchCard,searchBox)do local pill=searchCard:FindFirstChildOfClass('UICorner')
-if pill then pill.CornerRadius=UDim.new(1,0)end local img=_G._nv_fluentIcon and
-_G._nv_fluentIcon('search')or''if img~=''then local glass=createInstance(
-'ImageLabel',{Parent=searchCard,BackgroundTransparency=1,ImageColor3=C.DIM,
-AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,14,0.5,0),Size=UDim2.
-fromOffset(16,16),ZIndex=17})_G._nv_setIcon(glass,img)searchBox.Position=UDim2.
-new(0,38,searchBox.Position.Y.Scale,searchBox.Position.Y.Offset)searchBox.Size=
-UDim2.new(1,-52,searchBox.Size.Y.Scale,searchBox.Size.Y.Offset)end end local
-summary=plusSurface(panel,'PlusMemberSummary',126,20)summary.
-BackgroundTransparency=1 summary.ZIndex=13 local targetCount=plusText(summary,
-'ConnectedCount','Connected users',12,C.SUB,UDim2.fromOffset(2,0),UDim2.new(1,-4
-,1,0))local listBox=createInstance('Frame',{Parent=panel,BackgroundTransparency=
-1,BorderSizePixel=0,Name='PlusDirectory',Position=UDim2.fromOffset(0,154),Size=
-UDim2.new(1,0,1,-154),ZIndex=12,ClipsDescendants=true})local scroll=
-createInstance('ScrollingFrame',{Parent=listBox,Name='Scroll',Position=UDim2.
-new(0,0,0,0),Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,ScrollBarThickness
-=0,ScrollBarImageColor3=C.ACCENT,ScrollBarImageTransparency=0.6,BorderSizePixel=
-0,CanvasSize=UDim2.new(0,0,0,100),ZIndex=11})if _G._nv_bindScrollEdgeFades then
-pcall(_G._nv_bindScrollEdgeFades,scroll,{host=listBox,height=10,radius=10,zIndex
-=40})end local plusCards={}local yOffRef={8}local emptyLbl=createInstance(
-'TextLabel',{Parent=listBox,Name='_PlusEmpty',BackgroundTransparency=1,
-AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,114),Size=UDim2.new(1,
--24,0,40),Font=font,TextSize=12,TextColor3=C.SUB,TextWrapped=true,TextXAlignment
-=Enum.TextXAlignment.Center,TextYAlignment=Enum.TextYAlignment.Center,Text=
-'No users here are using Scars.',Visible=false,ZIndex=13})local emptyIcon=
-createInstance('ImageLabel',{Parent=listBox,Name='EmptyConnectionsIcon',
-BackgroundTransparency=1,Position=UDim2.new(0.5,-22,0,28),Size=UDim2.fromOffset(
-44,44),Icon='key',ImageTransparency=0.32,ZIndex=13})local emptyTitle=
-createInstance('TextLabel',{Parent=listBox,Name='EmptyConnectionsTitle',
-BackgroundTransparency=1,Position=UDim2.new(0,12,0,86),Size=UDim2.new(1,-24,0,24
-),Font=Enum.Font.GothamMedium,TextSize=16,TextColor3=C.TEXT,ZIndex=13})
-local function rebuildYOffsets()local q=searchBox.Text:lower():match(
-'^%s*(.-)%s*$'):gsub('^@','')local cursor=8 local visibleCount=0 local sorted={}
-for uid,c in plusCards do if c and c.Parent then sorted[#sorted+1]={uid=uid,card
-=c}end end table.sort(sorted,function(a,b)local an=a.card:FindFirstChild(
-'_nameLbl')local bn=b.card:FindFirstChild('_nameLbl')local av,bv=an and an.Text:
-lower()or'',bn and bn.Text:lower()or''if av==bv then return a.uid<b.uid end
-return av<bv end)for _,item in sorted do local uid,c=item.uid,item.card if c and
-c.Parent then local nl=c:FindFirstChild('_nameLbl')local ul=c:FindFirstChild(
-'_userLbl')local nameStr=nl and nl.Text:lower()or''local userStr=ul and ul.Text:
-lower()or''local matches=q==''or nameStr:find(q,1,true)~=nil or userStr:find(q,1
-,true)~=nil or tostring(uid):find(q,1,true)~=nil c.Visible=matches if matches
-then c.Position=UDim2.new(0,8,0,cursor)visibleCount=visibleCount+1 local h=c:
-GetAttribute('TargetH')or PLUS_CARD_H cursor=cursor+h+PLUS_CARD_GAP end end end
-targetCount.Text=tostring(visibleCount)..(visibleCount==1 and' user'or' users')
-..(q==''and' connected'or' found')emptyLbl.Text=q~=''and
-'Try a display name or username.'or
-'Other connected users will appear here automatically.'emptyTitle.Text=q~=''and
-'No matching users'or'Nobody connected yet'emptyTitle.Visible=visibleCount==0
-emptyIcon.Visible=visibleCount==0 emptyLbl.Visible=visibleCount==0 scroll.
-CanvasSize=UDim2.new(0,0,0,math.max(cursor+28,120))yOffRef[1]=cursor end
-searchBox:GetPropertyChangedSignal('Text'):Connect(function()scroll.
-CanvasPosition=Vector2.zero rebuildYOffsets()end)local function refreshTargets()
-local live=nil if _plus_client and type(_plus_client.get_active_users)==
-'function'then live=_plus_client.get_active_users(true)end local seen={}if type(
-live)=='table'then for _,row in live do if tostring(row.job_id or'')==tostring(
-game.JobId)then local uid=tonumber(row.user_id or row.userid)if uid and uid>0
-and uid~=_nvL.lp.UserId then seen[uid]=true if not plusCards[uid]then
-buildPlusCard(scroll,nil,uid,plusCards,yOffRef,rebuildYOffsets)end end end end
-end for uid,c in plusCards do if not seen[uid]then plusCards[uid]=nil if c and c
-.Parent then c:Destroy()rebuildYOffsets()end end end rebuildYOffsets()end
-refreshTargets()local _hbTick=0 local _hb _hb=runService.Heartbeat:Connect(
-function(dt)if not panel.Parent then _hb:Disconnect()return end _hbTick=_hbTick+
-dt if _hbTick>=2 then _hbTick=0 refreshTargets()end end)panel.Destroying:
-Connect(function()_hb:Disconnect()_pcConn:Disconnect()end)end end end function
-__DARKLUA_BUNDLE_MODULES.bb():typeof(__modImpl())local v=
-__DARKLUA_BUNDLE_MODULES.cache.bb if not v then v={c=__modImpl()}
-__DARKLUA_BUNDLE_MODULES.cache.bb=v end return v.c end end do local function
+__DARKLUA_BUNDLE_MODULES.cache.ba=v end return v.c end end   do local function
 __modImpl()return function(env)local C=env.C local _cs=env._cs local _nvL=env.
 _nvL local createInstance=env.createInstance local tween=env.tween local kit=_G.
 _nv_kit if not(kit and _G._nv_decks)then return end local function build()local
@@ -30020,7 +29709,7 @@ end local panelTab=1 function kinds.panels(parent,spec,x,y,W)local tabs,api=_G.
 _nv_tabs,_G._nv_panels if not(tabs and api)then return ROW_H end local list=api.
 list(panelTab)local h=110+math.max(#list,1)*34 local row=build.row(parent,spec,x
 ,y,W,h,W-28,false,false,true)local function step(by)local idx=panelTab repeat
-idx=(idx-1+by)%7+1 until idx~=6 panelTab=idx rerenderSoon()end iconButton(row,14
+idx=(idx-1+by)%7+1 until idx~=6 and idx~=7 panelTab=idx rerenderSoon()end iconButton(row,14
 ,66,'back',true,function()step(-1)end)iconButton(row,W-42,66,'chevronright',true
 ,function()step(1)end)kit.text(row,tabs.name(panelTab),Enum.Font.GothamBold,13,C
 .TEXT,46,66,W-92,28,Enum.TextXAlignment.Center).ZIndex=22 if#list==0 then kit.
@@ -30266,176 +29955,7 @@ pickCategory('Chat & Identity')end)paintCats(true)render()_G._nv_deckRefresh[6]=
 function()accountName.Text=lp.DisplayName repaint()end end _G._nv_queueTab(6,
 build)end end function __DARKLUA_BUNDLE_MODULES.be():typeof(__modImpl())local v=
 __DARKLUA_BUNDLE_MODULES.cache.be if not v then v={c=__modImpl()}
-__DARKLUA_BUNDLE_MODULES.cache.be=v end return v.c end end do local function
-__modImpl()return function(env)local C=env.C local _nvL=env._nvL local
-createInstance=env.createInstance local players=env.players local tween=env.
-tween local kit=_G._nv_kit if type(kit)~='table'or type(_G._nv_decks)~='table'
-then return end local function build()local SUBTLE=kit.SUBTLE local WHITE,INK=
-Color3.fromRGB(242,242,244),Color3.fromRGB(18,18,20)local quick=TweenInfo.new(
-0.2,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)local textService=game:
-GetService('TextService')local lp=players.LocalPlayer local deck={}_G._nv_decks[
-7]=deck _G._nv_micro.gradientText((kit.title(deck,'Plus',
-'Commands that work on other Scars users')))local function P()return type(_G.
-_nv_plus)=='table'and _G._nv_plus or nil end local function client()local p=P()
-return p and p.client()or nil end local function cmdList()local p=P()return p
-and p.cmds or{}end local function cdLeft(name)local p=P()return p and p.cdLeft(
-name)or 0 end local function fmtCd(sec)local p=P()return p and p.fmtCd(sec)or
-string.format('%.1fs',tonumber(sec)or 0)end local function hasPerm()local cl=
-client()if type(cl)~='table'or type(cl.can_use_commands)~='function'then return
-false end local ok,v=pcall(cl.can_use_commands)return ok and v==true end local S
-={users={},selected=nil,perm=_G._nv_plus_perms==true,here=0}local paintTarget,
-paintStatus local status=kit.card(deck,'PlusStatus','tr',0,0,300,44)local
-statusIcon=kit.icon(status,'sparkle',16,16,14)local statusText=kit.text(status,
-'Connecting',Enum.Font.GothamBold,15,C.TEXT,40,0,120,44)local hereText=kit.text(
-status,'0 users here',Enum.Font.GothamMedium,12,SUBTLE,150,1,132,44,Enum.
-TextXAlignment.Right)local actions=kit.card(deck,'PlusActions','bl',0,0,520,360)
-local T={}(function()T.faceBg=createInstance('Frame',{Parent=actions,Name=
-'FaceBack',Position=UDim2.fromOffset(18,18),Size=UDim2.fromOffset(44,44),
-BorderSizePixel=0,BackgroundColor3=Color3.fromRGB(40,40,44),ZIndex=19})
-createInstance('UICorner',{Parent=T.faceBg,CornerRadius=UDim.new(0,14)})if _G.
-_nv_toneFill then _G._nv_toneFill(T.faceBg,0.4)end T.face=createInstance(
-'ImageLabel',{Parent=actions,Position=UDim2.fromOffset(18,18),Size=UDim2.
-fromOffset(44,44),BorderSizePixel=0,BackgroundTransparency=1,ZIndex=20,Image=''}
-)createInstance('UICorner',{Parent=T.face,CornerRadius=UDim.new(0,14)})T.
-placeholder=kit.icon(T.face,'person',20,12,12,Color3.fromRGB(96,96,102))T.name=
-kit.text(actions,'Choose a user',Enum.Font.GothamBold,16,C.TEXT,74,17,230,20)T.
-user=kit.text(actions,'Pick someone from the list',Enum.Font.GothamMedium,12,
-SUBTLE,74,40,230,16)T.linkIcon=kit.icon(actions,'verified',12,74,42,SUBTLE)T.
-link=kit.text(actions,'Connected through Scars',Enum.Font.GothamMedium,12,
-SUBTLE,90,40,214,16)T.cd=kit.text(actions,'',Enum.Font.GothamBold,14,SUBTLE,302,
-18,200,44,Enum.TextXAlignment.Right)T.buy=kit.softButton(actions,520-18-112,22,
-112,36,function()local copy=type(setclipboard)=='function'and setclipboard or
-type(toclipboard)=='function'and toclipboard local copied=copy and pcall(copy,
-'https://novoline.pro/purchase')_nvL.notify('Scars Plus',copied and
-'Purchase link copied, Scars.pro/purchase'or'Visit Scars.pro/purchase',4)
-end,WHITE,18)kit.icon(T.buy,'sparkle',14,14,11,INK).ZIndex=22 kit.text(T.buy,
-'Get Plus',Enum.Font.GothamBold,13,INK,34,0,70,36).ZIndex=22 end)()local TILE={
-freeze={'snowflake',Color3.fromRGB(13,40,51),Color3.fromRGB(64,186,255)},bring={
-'personleft',Color3.fromRGB(38,28,62),Color3.fromRGB(168,120,255)},fakeban={
-'prohibited',Color3.fromRGB(62,20,24),Color3.fromRGB(255,96,96)},flashbang={
-'flash',Color3.fromRGB(62,36,16),Color3.fromRGB(255,150,50)},weed={'leaf',Color3
-.fromRGB(20,48,24),Color3.fromRGB(110,220,120)},drunk={'beer',Color3.fromRGB(56,
-46,12),Color3.fromRGB(245,197,66)},flip={'rotate',Color3.fromRGB(14,46,40),
-Color3.fromRGB(56,224,186)},spasm={'pulse',Color3.fromRGB(58,22,46),Color3.
-fromRGB(255,110,180)}}local tiles={}(function()local TW,TH,GAP=113,128,12 for n,
-cmd in cmdList()do local col,row=(n-1)%4,(n-1)//4 if row>1 then break end local
-spec=TILE[cmd.name]or{'flash'}local t={cmd=cmd,sentUntil=0,tinted=spec[2]~=nil}t
-.button=kit.softButton(actions,16+col*(TW+GAP),76+row*(TH+GAP),TW,TH,function()
-if not S.perm then _nvL.notify('Scars Plus',
-[[Plus commands need Scars Plus. Get it at Scars.pro/purchase]],4)return
-end if not t.ok or not S.selected then return end local p=P()if not p then
-return end local payload={}for k,v in cmd.payload or{}do payload[k]=v end p.
-fire(S.selected,cmd.name,payload)t.sentUntil=os.clock()+1.2 local lift=t.button:
-FindFirstChild('Lift')if lift then lift.BackgroundTransparency=0.8 tween(lift,
-TweenInfo.new(0.4,Enum.EasingStyle.Quint),{BackgroundTransparency=1})end end,
-spec[2],18)t.icon=kit.icon(t.button,spec[1],22,16,16,spec[3]or C.TEXT)t.icon.
-ZIndex=22 t.label=kit.text(t.button,cmd.label,Enum.Font.GothamBold,14,C.TEXT,16,
-TH-46,TW-28,18)t.label.ZIndex=22 t.state=kit.text(t.button,'',Enum.Font.
-GothamMedium,11,t.tinted and C.SUB or SUBTLE,16,TH-26,TW-28,14)t.state.ZIndex=22
-tiles[#tiles+1]=t end end)()local usersCard=kit.card(deck,'PlusUsers','br',0,0,
-330,360)kit.text(usersCard,'Scars users',Enum.Font.GothamBold,14,C.TEXT,18,16
-,200,18)local countText=kit.text(usersCard,'',Enum.Font.GothamBold,14,SUBTLE,220
-,16,92,18,Enum.TextXAlignment.Right)local search=createInstance('Frame',{Parent=
-usersCard,Position=UDim2.fromOffset(12,44),Size=UDim2.fromOffset(306,36),
-BorderSizePixel=0,BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=0.95
-,ZIndex=20})createInstance('UICorner',{Parent=search,CornerRadius=UDim.new(0,18)
-})kit.icon(search,'search',14,14,11,SUBTLE)local box=createInstance('TextBox',{
-Parent=search,BackgroundTransparency=1,BorderSizePixel=0,Font=Enum.Font.
-GothamMedium,TextSize=13,TextColor3=C.TEXT,PlaceholderColor3=Color3.fromRGB(118,
-118,124),PlaceholderText='Search display name or @username',Text='',
-ClearTextOnFocus=false,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum
-.TextTruncate.AtEnd,Position=UDim2.fromOffset(36,0),Size=UDim2.fromOffset(258,36
-),ZIndex=21})local list=createInstance('ScrollingFrame',{Parent=usersCard,Name=
-'PlusUserList',BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.
-fromOffset(6,90),Size=UDim2.fromOffset(318,264),ScrollBarThickness=0,CanvasSize=
-UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ZIndex=20})local layout=
-createInstance('UIListLayout',{Parent=list,SortOrder=Enum.SortOrder.LayoutOrder,
-Padding=UDim.new(0,4)})if _G._nv_scrollFade then pcall(_G._nv_scrollFade,list)
-end local empty=createInstance('Frame',{Parent=usersCard,BackgroundTransparency=
-1,BorderSizePixel=0,Position=UDim2.fromOffset(18,140),Size=UDim2.fromOffset(294,
-150),ZIndex=20,Visible=false})local emptyTile=kit.softButton(empty,123,0,48,48,
-nil,nil,15)kit.icon(emptyTile,'people',22,13,13,C.TEXT).ZIndex=22 local
-emptyTitle=kit.text(empty,'Nobody here yet',Enum.Font.GothamBold,14,C.TEXT,0,62,
-294,18,Enum.TextXAlignment.Center)local emptyBody=kit.text(empty,'',Enum.Font.
-GothamMedium,12,SUBTLE,17,84,260,48,Enum.TextXAlignment.Center)emptyBody.
-TextWrapped=true emptyBody.TextTruncate=Enum.TextTruncate.None emptyBody.
-TextYAlignment=Enum.TextYAlignment.Top local function paintPerm()T.buy.Visible=
-not S.perm T.cd.Visible=S.perm end paintPerm()paintStatus=function()local p=P()
-local state=p and p.state()or'connecting'local cl=client()local word if S.perm
-then word='Plus active'elseif not cl and state=='missing'then word='Offline'
-elseif not cl then word='Connecting'else word='No Plus'end if statusText.Text~=
-word then statusText.Text=word end statusIcon.ImageColor3=S.perm and WHITE or
-SUBTLE hereText.Text=S.here..(S.here==1 and' user here'or' users here')local gCD
-=cdLeft('global')T.cd.Text=(S.perm and gCD>0)and('Cooldown '..fmtCd(gCD))or(#
-cmdList()..' commands')end local U={}function U.paintRow(u)local on=S.selected==
-u.uid tween(u.row,quick,{BackgroundTransparency=on and 0 or 1})local rim=u.row:
-FindFirstChildOfClass('UIStroke')if rim then rim.Enabled=on end u.check.Visible=
-on end function U.select(uid)S.selected=(S.selected~=uid)and uid or nil for _,u
-in S.users do U.paintRow(u)end paintTarget()end function U.make(uid)local u={uid
-=uid,display=tostring(uid),name=tostring(uid)}local inGame=players:
-GetPlayerByUserId(uid)if inGame then u.display,u.name=inGame.DisplayName,inGame.
-Name end u.row=kit.softButton(list,0,0,318,52,function()U.select(uid)end,nil,12)
-u.row.BackgroundTransparency=1 local rim=u.row:FindFirstChildOfClass('UIStroke')
-if rim then rim.Enabled=false end local face=createInstance('ImageLabel',{Parent
-=u.row,Position=UDim2.fromOffset(10,8),Size=UDim2.fromOffset(36,36),
-BorderSizePixel=0,BackgroundColor3=Color3.fromRGB(40,40,44),ZIndex=22})_G.
-_nv_setThumb(face,uid,'AvatarHeadShot',150)createInstance('UICorner',{Parent=
-face,CornerRadius=UDim.new(1,0)})u.nameLbl=kit.text(u.row,u.display,Enum.Font.
-GothamBold,13,C.TEXT,58,10,220,16)u.nameLbl.ZIndex=22 u.userLbl=kit.text(u.row,
-'@'..u.name,Enum.Font.GothamMedium,11,SUBTLE,58,28,220,14)u.userLbl.ZIndex=22 u.
-check=kit.icon(u.row,'check',14,290,19,C.TEXT)u.check.ZIndex=22 u.check.Visible=
-false if not inGame then task.spawn(function()local ok,n=pcall(function()return
-players:GetNameFromUserIdAsync(uid)end)if ok and n and u.row.Parent then u.
-display,u.name=n,n u.nameLbl.Text=n u.userLbl.Text='@'..n U.layout()if S.
-selected==uid then paintTarget()end end end)end S.users[uid]=u return u end
-function U.layout()local q=box.Text:lower():match('^%s*(.-)%s*$'):gsub('^@','')
-local sorted={}for _,u in S.users do sorted[#sorted+1]=u end table.sort(sorted,
-function(a,b)local av,bv=a.display:lower(),b.display:lower()if av==bv then
-return a.uid<b.uid end return av<bv end)local shown=0 for n,u in sorted do local
-match=q==''or u.display:lower():find(q,1,true)~=nil or u.name:lower():find(q,1,
-true)~=nil or tostring(u.uid):find(q,1,true)~=nil u.row.Visible=match u.row.
-LayoutOrder=n if match then shown+=1 end end S.here=#sorted countText.Text=q==''
-and tostring(#sorted)or(shown..' found')empty.Visible=shown==0 emptyTitle.Text=q
-~=''and'No matching users'or'Nobody here yet'emptyBody.Text=q~=''and
-'Try a display name or username.'or
-[[Other players running Scars in this server will show up here automatically.]]
-paintStatus()end function U.refresh()local cl=client()local live=nil if cl and
-type(cl.get_active_users)=='function'then local ok,v=pcall(cl.get_active_users,
-true)if ok then live=v end end local seen={}if type(live)=='table'then for _,row
-in live do if type(row)=='table'and tostring(row.job_id or'')==tostring(game.
-JobId)then local uid=tonumber(row.user_id or row.userid)if uid and uid>0 and uid
-~=lp.UserId then seen[uid]=true if not S.users[uid]then U.make(uid)end end end
-end end for uid,u in S.users do if not seen[uid]then S.users[uid]=nil u.row:
-Destroy()if S.selected==uid then S.selected=nil paintTarget()end end end U.
-layout()end box:GetPropertyChangedSignal('Text'):Connect(function()list.
-CanvasPosition=Vector2.zero U.layout()end)paintTarget=function()local u=S.
-selected and S.users[S.selected]if u then _G._nv_setThumb(T.face,u.uid,
-'AvatarHeadShot',150)T.placeholder.Visible=false T.name.Text=u.display T.user.
-Text='@'..u.name local w=textService:GetTextSize(T.user.Text,12,Enum.Font.
-GothamMedium,Vector2.new(400,16)).X w=math.min(w,120)T.user.Size=UDim2.
-fromOffset(w,16)T.linkIcon.Position=UDim2.fromOffset(74+w+8,42)T.link.Position=
-UDim2.fromOffset(74+w+24,40)T.link.Size=UDim2.fromOffset(230-w-24,16)T.link.
-Visible=true T.linkIcon.Visible=true else T.face.Image=''T.placeholder.Visible=
-true T.name.Text='Choose a user'T.user.Text='Pick someone from the list'T.user.
-Size=UDim2.fromOffset(230,16)T.link.Visible=false T.linkIcon.Visible=false end
-end paintTarget()local function paintCooldowns()local gCD=cdLeft('global')local
-now=os.clock()for _,t in tiles do local left=math.max(gCD,cdLeft(t.cmd.name))
-local ok=S.perm and left<=0 t.ok=ok local text if not S.perm then text=
-'Plus only'elseif left>0 then text=fmtCd(left)elseif not S.selected then text=
-'Pick a user'elseif now<t.sentUntil then text='Sent'else text='Ready'end if t.
-state.Text~=text then t.state.Text=text end local dim=(ok and S.selected)and 0
-or 0.45 if t.label.TextTransparency~=dim then t.label.TextTransparency=dim t.
-icon.ImageTransparency=dim end end paintStatus()end local function checkPerm()
-local p=hasPerm()if p~=(_G._nv_plus_perms==true)then _G._nv_plus_perms=p end if
-p~=S.perm then S.perm=p paintPerm()end end _G._nv_deckRefresh[7]=function()
-checkPerm()U.refresh()paintCooldowns()end task.spawn(function()local acc,permAcc
-=2,0 while _G._nv_stageGui and _G._nv_stageGui.Parent do local dt=task.wait(0.1)
-permAcc+=dt if permAcc>=0.75 then permAcc=0 pcall(checkPerm)end if _G.
-_nv_deckMode()==7 then acc+=dt if acc>=2 then acc=0 pcall(U.refresh)end pcall(
-paintCooldowns)end end end)end _G._nv_queueTab(7,build)end end function
-__DARKLUA_BUNDLE_MODULES.bf():typeof(__modImpl())local v=
-__DARKLUA_BUNDLE_MODULES.cache.bf if not v then v={c=__modImpl()}
-__DARKLUA_BUNDLE_MODULES.cache.bf=v end return v.c end end do local function
+__DARKLUA_BUNDLE_MODULES.cache.be=v end return v.c end end   do local function
 __modImpl()return function(env)local C=env.C local _nvL=env._nvL local
 createInstance=env.createInstance local tween=env.tween local kit=_G._nv_kit if
 not(kit and _G._nv_decks)then return end local function build()local Players=
@@ -35296,8 +34816,7 @@ bar=_G._nv_islandBar P.tucked=P.state=='live'and bar~=nil and bar.covers~=nil
 and bar.covers()if P.tucked then P.open,P.touchOpen,P.overAt=false,nil,nil else
 P.hoverStep(now)end P.timer(dt,now)P.shape(dt)P.fades(dt)if P.state=='leaving'
 and P.a<0.01 then P.stop()end end function P.start()local discordLast=gatedRun
-or copiedBefore()local tail=nil for _,s in SPEC do if s.key=='plus'and _G.
-_nv_plus_perms==true then continue end if s.key=='discord'and discordLast then
+or copiedBefore()local tail=nil for _,s in SPEC do if s.key=='plus'then continue end if s.key=='discord'and discordLast then
 tail=s else slides[#slides+1]=s end end if tail then slides[#slides+1]=tail end
 P.build()for _,s in slides do P.buildSlide(s)end P.buildRow()P.wire()P.state=
 'live'P.show(1)P.conn=game:GetService('RunService').RenderStepped:Connect(
@@ -61693,10 +61212,7 @@ then active=tween(cam,zoomOut,{FieldOfView=fov})end task.delay(1.2,function()if
 _nvL.bootZoomStop==stop then _nvL.bootZoomStop=nil end end)end)end task.spawn(
 function()local t0=os.clock()while not _G._nv_bootDone and os.clock()-t0<20 do
 task.wait(0.05)end pcall(_nvL.bootFx)pcall(function()if _G._nv_ls_fade then _G.
-_nv_ls_fade()end end)runIntro()end);(function()return __DARKLUA_BUNDLE_MODULES.
-bb()({C=C,_nvL=_nvL,builders=builders,contentFrames=contentFrames,createInstance
-=createInstance,font=font,makeCard=makeCard,players=players,runService=
-runService,tween=tween})end)()_G._nv_autoexecRun=function(cmd)local wins=_G.
+_nv_ls_fade()end end)runIntro()end); _G._nv_autoexecRun=function(cmd)local wins=_G.
 _nv_windows if wins and wins.runQuiet then return wins.runQuiet(function()return
 _G._nv_execCmd(cmd,false)end)end return _G._nv_execCmd(cmd,false)end _G.
 _nvAfterBoot(1.2,function()if#_nvL._nv_autoexec==0 then return end local spins=0
@@ -61713,8 +61229,7 @@ __DARKLUA_BUNDLE_MODULES.be()({C=C,_isMobile=_isMobile,_nvL=_nvL,_nv_env=_nv_env
 ,_nv_safety=_nv_safety,createInstance=createInstance,hookWebhooks=hookWebhooks,
 players=players,saveSettings=saveSettings,spamGuard=spamGuard,startSpatialShield
 =startSpatialShield,stopSpatialShield=stopSpatialShield,tween=tween})end)()end
-do(function()return __DARKLUA_BUNDLE_MODULES.bf()({C=C,_nvL=_nvL,createInstance=
-createInstance,players=players,tween=tween})end)()end do(function()return
+do end do(function()return
 __DARKLUA_BUNDLE_MODULES.bg()({C=C,_nvL=_nvL,createInstance=createInstance,tween
 =tween})end)()end do(function()return __DARKLUA_BUNDLE_MODULES.bh()({})end)()end
 pcall(function()__DARKLUA_BUNDLE_MODULES.bi()({_nvL=_nvL})end)pcall(function()
