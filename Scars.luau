@@ -16625,6 +16625,59 @@ Name]end elseif bundle then if bundle[state]then anim.AnimationId=
 defaultAnims[state][anim.Name]then anim.AnimationId=defaultAnims[state][anim.
 Name]end end end end end end for _,track in hum:GetPlayingAnimationTracks()do
 track:Stop()end animate.Disabled=true task.wait(0.05)animate.Disabled=false end
+
+-- [Scars] reaplica o bundle escolhido assim que o personagem renasce
+local STATES={'idle','walk','run','jump','fall','swim','climb'}
+local applyToken=0
+local function isApplied(char,bundle)
+    local animate=char:FindFirstChild('Animate')
+    if not animate then return true end
+    local ids=bundle=='CUSTOM' and customAnims or bundle
+    for _,state in STATES do
+        local folder=animate:FindFirstChild(state)
+        local id=ids[state]
+        if folder and id and id~='' then
+            for _,anim in folder:GetChildren() do
+                if anim:IsA('Animation') and anim.AnimationId~='rbxassetid://'..tostring(id) then return false end
+            end
+        end
+    end
+    return true
+end
+local function reapplyOn(char)
+    applyToken+=1
+    local token=applyToken
+    local function current()
+        return token==applyToken and _G._scarsAnimBundle~=nil and _nvL.lp.Character==char
+    end
+    task.spawn(function()
+        local animate=char:WaitForChild('Animate',10)
+        if not animate or not char:WaitForChild('Humanoid',10) then return end
+        local idle=animate:WaitForChild('idle',5)
+        if idle and not idle:FindFirstChildWhichIsA('Animation') then idle.ChildAdded:Wait() end
+        task.defer(function()
+            if not current() then return end
+            spoofAnimations(_G._scarsAnimBundle)
+            -- o jogo pode carregar a aparencia depois e voltar as animacoes; confere por 5s
+            local limit=os.clock()+5
+            while os.clock()<limit do
+                task.wait(0.1)
+                if not current() then return end
+                if not isApplied(char,_G._scarsAnimBundle) then spoofAnimations(_G._scarsAnimBundle) end
+            end
+        end)
+    end)
+end
+if _G._scarsAnimConn then _G._scarsAnimConn:Disconnect() end
+_G._scarsAnimBundle=nil
+_G._scarsAnimConn=_nvL.lp.CharacterAdded:Connect(function(char)
+    if _G._scarsAnimBundle then reapplyOn(char) end
+end)
+local function selectBundle(bundle)
+    applyToken+=1
+    _G._scarsAnimBundle=bundle
+    spoofAnimations(bundle)
+end
 local function _setup()local PANEL_W,PANEL_H=280,480 _G._animBundlePanel=
 makeFloatingPanel(PANEL_W,PANEL_H,0.5,0.45)_G._animBundlePanel.Name=
 'AnimBundlePanel'_G._animBundlePanel.BackgroundTransparency=0 local abBar=
@@ -16635,8 +16688,8 @@ math.floor((BW-16)/3)local defaultBtn=pk.tile(abBody,0,0,TW,76,'Reset','reset',
 'blue')local equipCustomBtn=pk.tile(abBody,TW+8,0,TW,76,'Custom','person',
 'purple')local editCustomBtn,editLbl,editIcon=pk.tile(abBody,(TW+8)*2,0,BW-(TW+8
 )*2,76,'Edit','brush','orange')defaultBtn.MouseButton1Click:Connect(function()
-spoofAnimations(nil)_nvL.notify('Anim Spoofer','Restored default animations')end
-)equipCustomBtn.MouseButton1Click:Connect(function()spoofAnimations('CUSTOM')
+selectBundle(nil)_nvL.notify('Anim Spoofer','Restored default animations')end
+)equipCustomBtn.MouseButton1Click:Connect(function()selectBundle('CUSTOM')
 _nvL.notify('Anim Spoofer','Equipped custom bundle')end)local listCaption=pk.
 caption(abBody,90,'Bundles')local listCard=pk.group(abBody,112,0)listCard.Size=
 UDim2.new(1,0,1,-112)local scroll=createInstance('ScrollingFrame',{Parent=
@@ -16662,7 +16715,7 @@ AutoButtonColor=false,LayoutOrder=count+1,ZIndex=21})if count>0 then pk.line(btn
 MouseEnter:Connect(function()tween(go,TweenInfo.new(0.15),{ImageColor3=C.TEXT})
 end)btn.MouseLeave:Connect(function()tween(go,TweenInfo.new(0.2),{ImageColor3=pk
 .SUBTLE})end)pk.press(btn,0.985)btn.MouseButton1Click:Connect(function()
-spoofAnimations(bundle)_nvL.notify('Anim Spoofer','Equipped '..bundle.name..
+selectBundle(bundle)_nvL.notify('Anim Spoofer','Equipped '..bundle.name..
 ' animations')end)count=count+1 end scroll.CanvasSize=UDim2.new(0,0,0,count*44)
 local cLayout=createInstance('UIListLayout',{Parent=customScroll,SortOrder=Enum.
 SortOrder.LayoutOrder,Padding=UDim.new(0,0),HorizontalAlignment=Enum.
