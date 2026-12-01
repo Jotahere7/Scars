@@ -4828,7 +4828,16 @@ expanded or input.UserInputType~=Enum.UserInputType.Keyboard or userInputService
 -Enum.KeyCode.One.Value+1]if not idx or idx==_nvL.activeIndex or os.clock()-(
 pill.tabAt or 0)<0.25 then return end pill.tabAt=os.clock()_nvL.setActiveTab(idx
 ,true)end)_nvL.setActiveTab=function(idx,anim)if _G._nvDiscordHoldUi then return
-end if not ICONS[idx]then return end local deckReady=true if idx~=1 and _G.
+end if not ICONS[idx]then return end
+if idx==8 then
+    if _G._nv_buildTab then pcall(_G._nv_buildTab,8) end
+    local win,dock=_G._skinChangerPanel,_G._nv_tabDock
+    if win and win.Parent then
+        if dock and dock.docked(win) then dock.release(win)
+        else win.Visible=not win.Visible end
+    end
+    return
+end  local deckReady=true if idx~=1 and _G.
 _nv_buildTab then local ok,result=pcall(_G._nv_buildTab,idx)deckReady=ok and
 result~=false end local changed=_nvL.activeIndex~=idx if changed and _nvL.
 activeIndex~=0 and anim~=false then pcall(_G._nvEnsureNavTabSound,true)end _nvL.
@@ -37194,7 +37203,7 @@ __DARKLUA_BUNDLE_MODULES.h()({createInstance=createInstance,tween=tween,
 userInputService=userInputService})end local ICONS={{name='Home',w=420,panelH=
 440},{name='Commands',w=420,panelH=320},{name='Playerlist',w=420,panelH=300},{
 name='Music',w=400,panelH=470},{name='Scripts',w=420,panelH=480},{name=
-'Settings',w=420,panelH=320},{name='Plus',w=500,panelH=350},{name='Avatar Copier',w=540,panelH=350}}_nvL.activeIndex=0
+'Settings',w=420,panelH=320},{name='Plus',w=500,panelH=350},{name='Skin Changer',w=540,panelH=350}}_nvL.activeIndex=0
 _nvL._savedTabIndex=1 _nvL.panelOpen=false do local _musicCoverActive=false end
 local function tw(o,info,props)return tween(o,info,props)end local T_FAST=
 TweenInfo.new(0.2,Enum.EasingStyle.Exponential,Enum.EasingDirection.Out)do local
@@ -38520,7 +38529,14 @@ saveSettings=saveSettings,spamGuard=spamGuard,startSpatialShield=
 startSpatialShield,stopSpatialShield=stopSpatialShield,tween=tween},panel)end
 
 builders[8]=function(panel)
-    local host=createInstance('Frame',{Parent=panel,Name='AvatarCopierEmbeddedHost',BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.fromScale(0,0),Size=UDim2.fromScale(1,1),ClipsDescendants=true,ZIndex=23})
+    local win=makeFloatingPanel(760,548,0.5,0.45)
+    win.Name='SkinChangerPanel'
+    win:SetAttribute('_nvIcon','person')
+    local bar=makePanelTitleBar(win,'Skin Changer',function() win.Visible=false end)
+    _cs.makePanelDraggable(win,bar)
+    local host=createInstance('Frame',{Parent=win,Name='AvatarCopierEmbeddedHost',BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.fromOffset(8,48),Size=UDim2.new(1,-16,1,-56),ClipsDescendants=true,ZIndex=152})
+    if _G._skinChangerPanel then _G._skinChangerPanel:Destroy() end
+    _G._skinChangerPanel=win
     _G.Copier_EmbeddedHost=host
     _G.Copier_EmbeddedMode=true
     _G.Copier_EmbeddedTheme={
@@ -45468,7 +45484,8 @@ if _G.Copier_EmbeddedMode then
 end
 UI.TweenService = game:GetService("TweenService")
 UI.Font = {Regular = Enum.Font.Gotham, Bold = Enum.Font.GothamBold}
-pcall(function() UI.Font.Regular = Enum.Font.BuilderSansMedium; UI.Font.Bold = Enum.Font.BuilderSansBold end)
+if not _G.Copier_EmbeddedMode then pcall(function() UI.Font.Regular = Enum.Font.BuilderSansMedium; UI.Font.Bold = Enum.Font.BuilderSansBold end) end
+if _G.Copier_EmbeddedMode then UI.Font.Regular = Enum.Font.GothamMedium end
 UI.Themes = {
     Lavender = {Base = {19, 18, 29}, Card = {30, 28, 45}, Raised = {41, 37, 59}, Line = {78, 78, 84}, Accent = {158, 158, 166}, AccentDark = {91, 91, 99},
         Text = {231, 231, 235}, Muted = {169, 169, 176}, Green = {137, 221, 187}, Red = {244, 151, 171}, Gold = {239, 205, 143}, Sheen = {{206, 206, 212}, {91, 91, 99}}},
@@ -47984,8 +48001,8 @@ function UI.buildShell()
     UI.StartSkipped=not UI.Embedded and Store.Settings.StartHidden and not UI.canReopen()
     UI.Visible=UI.Embedded or not (Store.Settings.StartHidden and not UI.StartSkipped)
     if UI.Embedded then UI.Maximized=true; UI.Minimized=false; UI.Visible=true end
-    UI.Main=UI.new("Frame",{Name="LyraHub",Position=UI.Embedded and UDim2.new() or UDim2.fromOffset(20,20),Size=UI.Embedded and UDim2.fromScale(1,1) or UDim2.fromOffset(880,620),BackgroundColor3=UI.C.Base,BackgroundTransparency=UI.Embedded and 0.16 or 0.12,BorderSizePixel=0,ClipsDescendants=true,Visible=UI.Visible},UI.Surface)
-    UI.round(UI.Main,UI.Embedded and 14 or 22); UI.WindowStroke=UI.stroke(UI.Main,UI.Embedded and 0.72 or 0.4,UI.C.Line)
+    UI.Main=UI.new("Frame",{Name="LyraHub",Position=UI.Embedded and UDim2.new() or UDim2.fromOffset(20,20),Size=UI.Embedded and UDim2.fromScale(1,1) or UDim2.fromOffset(880,620),BackgroundColor3=UI.C.Base,BackgroundTransparency=UI.Embedded and 1 or 0.12,BorderSizePixel=0,ClipsDescendants=true,Visible=UI.Visible},UI.Surface)
+    UI.round(UI.Main,UI.Embedded and 14 or 22); UI.WindowStroke=UI.stroke(UI.Main,UI.Embedded and 1 or 0.4,UI.C.Line)
     UI.WindowScale=UI.new("UIScale",{Scale=1},UI.Main)
     UI.Sheen=UI.new("UIGradient",{Color=UI.sheenColors(),Rotation=65,Transparency=UI.Embedded and NumberSequence.new(1) or NumberSequence.new(0)},UI.Main)
     UI.Glow=UI.new("Frame",{Name="Glow",Position=UDim2.new(0.3,0,0,-180),Size=UDim2.new(0.7,0,0,300),BackgroundColor3=UI.C.Accent,BackgroundTransparency=0.9,BorderSizePixel=0},UI.Main)
@@ -48009,7 +48026,7 @@ function UI.buildShell()
     UI.Brand=UI.new("Frame",{Name="Brand",Size=UDim2.new(1,0,0,62),BackgroundTransparency=1,Active=true},UI.Sidebar)
     UI.Logo=UI.new("Frame",{Name="Logo",Position=UDim2.fromOffset(12,12),Size=UDim2.fromOffset(38,38),BackgroundColor3=UI.C.AccentDark,BorderSizePixel=0},UI.Brand); UI.round(UI.Logo,12)
     UI.stroke(UI.Logo,0.4,UI.C.Accent); UI.brandMark(UI.Logo,12,14)
-    UI.BrandTitle=UI.text(UI.Brand,UI.Embedded and "Avatar Copier" or "Avatar Studio",15,nil,true); UI.BrandTitle.Position=UDim2.fromOffset(60,12); UI.BrandTitle.Size=UDim2.new(1,-66,0,20)
+    UI.BrandTitle=UI.text(UI.Brand,UI.Embedded and "Skin Changer" or "Avatar Studio",15,nil,true); UI.BrandTitle.Position=UDim2.fromOffset(60,12); UI.BrandTitle.Size=UDim2.new(1,-66,0,20)
     UI.BrandSub=UI.text(UI.Brand,"by lyraEz   ·   "..UI.Version,10,UI.C.Muted); UI.BrandSub.Position=UDim2.fromOffset(60,32); UI.BrandSub.Size=UDim2.new(1,-66,0,15)
     UI.Nav=UI.new("ScrollingFrame",{Name="Nav",Position=UDim2.fromOffset(0,64),Size=UDim2.new(1,0,1,-180),CanvasSize=UDim2.new(),ScrollBarThickness=2,ScrollBarImageColor3=UI.C.AccentDark,
         ScrollingDirection=Enum.ScrollingDirection.Y,BackgroundTransparency=1,BorderSizePixel=0,ElasticBehavior=Enum.ElasticBehavior.Never},UI.Sidebar)
@@ -48180,7 +48197,14 @@ function UI.layout(center)
     if not UI.Main then return end
     local size=UI.Surface.AbsoluteSize
     if size.X<1 or size.Y<1 then return end
-    local scale=UI.Embedded and 1 or UI.scale(); local scaleChanged=UI.CurrentScale~=nil and UI.CurrentScale~=scale; UI.CurrentScale=scale
+    local hostScale=1
+    if UI.Embedded then
+        local window=UI.EmbeddedHost.Parent
+        local zoom=window and window:FindFirstChildOfClass("UIScale")
+        if zoom and zoom.Scale>0 then hostScale=zoom.Scale end
+        size=size/hostScale
+    end
+    local scale=UI.Embedded and 1 or UI.scale(); local scaleChanged=not UI.Embedded and UI.CurrentScale~=nil and UI.CurrentScale~=scale; UI.CurrentScale=UI.Embedded and hostScale or scale
     local motion=UI.Resizing and 0.08 or 0.25
     if UI.Visible and UI.WindowScale and (scaleChanged or (UI.WindowScale.Scale~=scale and not UI.ShowingTo)) then UI.tween(UI.WindowScale,{Scale=scale},motion) end
     local inset=UI.Embedded and 0 or 20
@@ -48422,7 +48446,7 @@ function UI.effects(keepOrb)
     if not keepOrb then UI.Orb.Visible=(not UI.Visible or UI.Minimized) and Store.Settings.MobileOrb==true end
     local rich=UI.motion()=="full"
     UI.tween(UI.Blur,{Size=UI.Visible and not UI.Minimized and Store.Settings.GlassBlur and not Store.Settings.LowEffects and not UI.Motion.Auto and 9 or 0},0.25)
-    UI.Main.BackgroundTransparency=Store.Settings.LowEffects and 0 or 0.12
+    UI.Main.BackgroundTransparency=UI.Embedded and 1 or (Store.Settings.LowEffects and 0 or 0.12)
     UI.Glow.Visible=not Store.Settings.LowEffects and not UI.Motion.Auto
     if rich and UI.Orb.Visible then UI.pulse(UI.OrbRing,{Transparency=0.7},1.5) else UI.stopPulse(UI.OrbRing,{Transparency=0.15}) end
 end
