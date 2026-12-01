@@ -36628,6 +36628,234 @@ running()then return end local ok,fn=pcall(fetchClient)chunk=ok and type(fn)==
 then task.wait(CLIENT_LOAD_RETRY_INTERVAL_SEC)end end if chunk and not running()
 then
 pcall(chunk)
+-- Icone da tag: troca o triangulo vermelho por garras (estilo Monster, cinza, inclinadas)
+local CLAW='ScarsClaw'
+
+local function isRed(c)
+    if typeof(c)~='Color3' then return false end
+    return c.R>0.5 and c.G<0.45 and c.B<0.45 and (c.R-math.max(c.G,c.B))>0.25
+end
+
+local function gradientRed(d)
+    local g=d:FindFirstChildOfClass('UIGradient')
+    if not g then return false end
+    for _,k in ipairs(g.Color.Keypoints) do
+        if isRed(k.Value) then return true end
+    end
+    return false
+end
+
+local function areaOf(d)
+    local a=d.AbsoluteSize.X*d.AbsoluteSize.Y
+    if a<=0 then
+        a=(d.Size.X.Offset+d.Size.X.Scale*100)*(d.Size.Y.Offset+d.Size.Y.Scale*100)
+    end
+    return a
+end
+
+-- acha o icone vermelho da tag (imagem, glifo ou frame), mais a esquerda e quadradinho
+local function findIcon(root,textLabel)
+    -- o client da tag usa um ImageLabel chamado 'icon' (34x34) com o triangulo vermelho
+    local named=root:FindFirstChild('icon',true)
+    if named and named:IsA('ImageLabel') and named.Name~=CLAW then return named,'image' end
+    local best,bestKind,bestX,bestArea=nil,nil,math.huge,math.huge
+    local function consider(d,kind)
+        local w,h=d.AbsoluteSize.X,d.AbsoluteSize.Y
+        if w>0 and h>0 then
+            local r=w/h
+            if r>2.2 or r<0.45 then return end -- ignora barras/linhas vermelhas
+        end
+        local x,area=d.AbsolutePosition.X,areaOf(d)
+        if area<=0 then return end
+        if x<bestX or (x==bestX and area<bestArea) then
+            best,bestKind,bestX,bestArea=d,kind,x,area
+        end
+    end
+    for _,d in ipairs(root:GetDescendants()) do
+        if d:IsA('GuiObject') and d~=textLabel and d.Name~=CLAW and not d:FindFirstAncestor(CLAW) then
+            if d:IsA('ImageLabel') or d:IsA('ImageButton') then
+                if isRed(d.ImageColor3) or gradientRed(d) then consider(d,'image') end
+            elseif d:IsA('TextLabel') or d:IsA('TextButton') then
+                local t=tostring(d.Text or '')
+                local n=utf8.len(t) or #t
+                if n>=1 and n<=2 and isRed(d.TextColor3) then consider(d,'text') end
+            else
+                if (isRed(d.BackgroundColor3) and d.BackgroundTransparency<0.9) or gradientRed(d) then
+                    consider(d,'frame')
+                end
+            end
+        end
+    end
+    return best,bestKind
+end
+
+-- uma garra: fatias empilhadas que vao afinando ate a ponta (largo em cima, ponta embaixo)
+local function addClaw(art,cx,top,h,w,z)
+    local n=8
+    for i=0,n-1 do
+        local t=(i+0.5)/n
+        local sw=math.max(w*(1-t)^0.9,w*0.1)
+        local tone=math.floor(214-62*t)
+        local seg=Instance.new('Frame')
+        seg.Name='Slice'
+        seg.AnchorPoint=Vector2.new(0.5,0)
+        seg.Position=UDim2.fromScale(cx+0.05*t*t,top+h*(i/n))
+        seg.Size=UDim2.fromScale(sw,h/n+0.03)
+        seg.BackgroundColor3=Color3.fromRGB(tone,tone,tone+4)
+        seg.BorderSizePixel=0
+        seg.ZIndex=z
+        seg.Parent=art
+    end
+end
+
+-- garra rasgada embutida (PNG 128x128 em base64): gravada em Scars/claw_v1.png e usada via getcustomasset
+local CLAW_B64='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'
+local B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+local B64V={}
+for i=1,64 do B64V[string.byte(B64,i)]=i-1 end
+local function b64decode(s)
+    local out,n,got={},0,0
+    for i=1,#s do
+        local v=B64V[string.byte(s,i)]
+        if v then
+            n=n*64+v
+            got=got+1
+            if got==4 then
+                out[#out+1]=string.char(bit32.extract(n,16,8),bit32.extract(n,8,8),bit32.extract(n,0,8))
+                n,got=0,0
+            end
+        end
+    end
+    if got==3 then
+        n=n*64
+        out[#out+1]=string.char(bit32.extract(n,16,8),bit32.extract(n,8,8))
+    elseif got==2 then
+        n=n*4096
+        out[#out+1]=string.char(bit32.extract(n,16,8))
+    end
+    return table.concat(out)
+end
+local clawAsset=nil
+local function clawImage()
+    if clawAsset then return clawAsset end
+    local ok,res=pcall(function()
+        if type(writefile)~='function' or type(getcustomasset)~='function' then return nil end
+        local bytes=b64decode(CLAW_B64)
+        if type(isfolder)=='function' and type(makefolder)=='function' and not isfolder('Scars') then
+            makefolder('Scars')
+        end
+        local file='Scars/claw_v1.png'
+        local fresh=false
+        if type(isfile)=='function' and type(readfile)=='function' and isfile(file) then
+            local okr,cur=pcall(readfile,file)
+            fresh=okr and cur==bytes
+        end
+        if not fresh then writefile(file,bytes) end
+        local asset=getcustomasset(file)
+        if type(asset)=='string' and asset~='' then return asset end
+        return nil
+    end)
+    if ok and res then clawAsset=res end
+    return clawAsset
+end
+
+local function buildClaw(ref)
+    local holder=Instance.new('Frame')
+    holder.Name=CLAW
+    holder.BackgroundTransparency=1
+    holder.BorderSizePixel=0
+    holder.Active=false
+    holder.AnchorPoint=ref.AnchorPoint
+    holder.Position=ref.Position
+    holder.Size=ref.Size
+    holder.ZIndex=ref.ZIndex
+    holder.LayoutOrder=ref.LayoutOrder
+
+    local asset=clawImage()
+    if asset then
+        local img=Instance.new('ImageLabel')
+        img.Name='ClawImage'
+        img.BackgroundTransparency=1
+        img.BorderSizePixel=0
+        img.Image=asset
+        img.ImageColor3=Color3.fromRGB(205,205,212)
+        img.ScaleType=Enum.ScaleType.Fit
+        img.AnchorPoint=Vector2.new(0.5,0.5)
+        img.Position=UDim2.fromScale(0.5,0.5)
+        img.Size=UDim2.fromScale(0.8,0.8)
+        img.ZIndex=ref.ZIndex
+        local keep=Instance.new('UIAspectRatioConstraint')
+        keep.AspectRatio=1
+        keep.Parent=img
+        img.Parent=holder
+        return holder
+    end
+
+    -- sem writefile/getcustomasset: cai nas garras desenhadas com frames
+    -- area quadrada menor que o icone original, inclinada
+    local art=Instance.new('Frame')
+    art.Name='Art'
+    art.BackgroundTransparency=1
+    art.BorderSizePixel=0
+    art.AnchorPoint=Vector2.new(0.5,0.5)
+    art.Position=UDim2.fromScale(0.5,0.5)
+    art.Size=UDim2.fromScale(0.64,0.64)
+    art.Rotation=16
+    art.ZIndex=ref.ZIndex
+    local ratio=Instance.new('UIAspectRatioConstraint')
+    ratio.AspectRatio=1
+    ratio.Parent=art
+    art.Parent=holder
+
+    addClaw(art,0.2,0.1,0.8,0.2,ref.ZIndex)
+    addClaw(art,0.5,0,1,0.22,ref.ZIndex)
+    addClaw(art,0.8,0.14,0.74,0.2,ref.ZIndex)
+    return holder
+end
+
+local function brandIcon(label)
+    local root=label:FindFirstAncestorWhichIsA('BillboardGui') or (label.Parent and label.Parent.Parent) or label.Parent
+    if not root or root:GetAttribute('_scarsClaw') then return end
+    root:SetAttribute('_scarsClaw',true)
+    task.spawn(function()
+        for _=1,12 do
+            if not root.Parent then return end
+            local ref,kind=findIcon(root,label)
+            if ref then
+                local holder=buildClaw(ref)
+                -- acompanha posicao/tamanho do icone original
+                for _,prop in ipairs({'Position','Size','AnchorPoint','ZIndex','LayoutOrder'}) do
+                    ref:GetPropertyChangedSignal(prop):Connect(function()
+                        pcall(function() holder[prop]=ref[prop] end)
+                    end)
+                end
+                -- esconde o triangulo original (e segura escondido se o client mexer)
+                local prop,val='Visible',false
+                if kind=='image' then prop,val='ImageTransparency',1
+                elseif kind=='text' then prop,val='TextTransparency',1 end
+                ref[prop]=val
+                ref:GetPropertyChangedSignal(prop):Connect(function()
+                    if ref[prop]~=val then ref[prop]=val end
+                end)
+                holder.Parent=ref.Parent
+                return
+            end
+            task.wait(0.4)
+        end
+        root:SetAttribute('_scarsClaw',nil)
+        if _G._scarsTagDebug then
+            warn('[Scars tag] triangulo vermelho nao encontrado em '..root:GetFullName())
+            for _,d in ipairs(root:GetDescendants()) do
+                local extra=''
+                if d:IsA('TextLabel') then extra=d.Text..' / '..tostring(d.TextColor3)
+                elseif d:IsA('ImageLabel') then extra=d.Image..' / '..tostring(d.ImageColor3)
+                elseif d:IsA('GuiObject') then extra=tostring(d.BackgroundColor3) end
+                warn('  ',d.ClassName,d.Name,extra)
+            end
+        end
+    end)
+end
+
 -- Scars branding override for the externally loaded nametag client.
 local function applyScarsNametag(instance)
     if not (instance:IsA('TextLabel') or instance:IsA('TextButton') or instance:IsA('TextBox')) then
@@ -36638,6 +36866,7 @@ local function applyScarsNametag(instance)
         local value = tostring(instance.Text or '')
         if value:upper():find('NOVOLINE', 1, true) then
             instance.Text = value:gsub('[Nn][Oo][Vv][Oo][Ll][Ii][Nn][Ee]', 'SCARS')
+            task.defer(function() pcall(brandIcon, instance) end)
         end
     end
 
@@ -61303,19 +61532,102 @@ builders[9]=function(panel)
     _cs.makePanelDraggable(tools,header)
 
     -- a janela acompanha o menu: some com o K (ou o botao de fechar) e volta se estava aberta
+    -- ao fechar usa a MESMA animacao dos outros paineis (fade + desce 14px, 0.5s Quint)
     if _G._scarsToolsWrapConn then _G._scarsToolsWrapConn:Disconnect(); _G._scarsToolsWrapConn=nil end
     if _nvL.wrap then
         local reopen=false
+        local closing=false
+        local saved=nil
+
+        local function cancelClose()
+            if not closing then return end
+            closing=false
+            tools:SetAttribute('_nvCloseTok',(tonumber(tools:GetAttribute('_nvCloseTok')) or 0)+1)
+            tools:SetAttribute('_nvClosing',nil)
+            if saved then
+                tools.AnchorPoint=saved.anchor
+                tween(tools,TweenInfo.new(0),{Position=saved.pos})
+                tools.Position=saved.pos
+            end
+            if _G._nv_frameFade then
+                _G._nv_frameFade(tools,0,TweenInfo.new(0.15,Enum.EasingStyle.Quad,Enum.EasingDirection.Out))
+            end
+        end
+
+        local function closeAnimated()
+            if closing or not tools.Parent or not tools.Visible then return end
+            closing=true
+            reopen=true
+            local CLOSE_DUR=0.5
+            local ti=TweenInfo.new(CLOSE_DUR,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
+            local restPos,restAnchor=tools.Position,tools.AnchorPoint
+            local panelScale=tools:FindFirstChildOfClass('UIScale')
+            local restScale=panelScale and panelScale.Scale or nil
+            local tok=(tonumber(tools:GetAttribute('_nvCloseTok')) or 0)+1
+            saved={pos=restPos,anchor=restAnchor}
+            tools:SetAttribute('_nvCloseTok',tok)
+            tools:SetAttribute('_nvClosing',true)
+            local sc=(panelScale and panelScale.Scale) or 1
+            if sc<=0 then sc=1 end
+            local cam=workspace.CurrentCamera
+            local vp=cam and cam.ViewportSize or Vector2.new(1280,720)
+            local px=restPos.X.Offset+restPos.X.Scale*vp.X
+            local py=restPos.Y.Offset+restPos.Y.Scale*vp.Y
+            local cx=px+(0.5-restAnchor.X)*tools.Size.X.Offset*sc
+            local cy=py+(0.5-restAnchor.Y)*tools.Size.Y.Offset*sc
+            tools.AnchorPoint=Vector2.new(0.5,0.5)
+            tools.Position=UDim2.fromOffset(cx,cy)
+            tools:SetAttribute('NvFade',true)
+            tween(tools,ti,{GroupTransparency=1})
+            tween(tools,ti,{Position=UDim2.fromOffset(cx,cy+14)})
+            task.delay(CLOSE_DUR+0.02,function()
+                if (tonumber(tools:GetAttribute('_nvCloseTok')) or 0)~=tok then return end -- reabriu no meio
+                closing=false
+                if not tools.Parent then return end
+                tools.Visible=false
+                tools.AnchorPoint=restAnchor
+                tools.Position=restPos
+                tools:SetAttribute('_nvClosing',nil)
+                if _G._nv_frameFade then _G._nv_frameFade(tools,0) end
+                if panelScale and restScale then tween(panelScale,TweenInfo.new(0),{Scale=restScale}) end
+                local glow=tools:FindFirstChild('DarkGlow')
+                if glow and _G._nv_glowT then
+                    pcall(function() glow.Transparency=_G._nv_glowT(glow,0.45) end)
+                end
+            end)
+        end
+        _G._scarsToolsClose=closeAnimated
+
+        -- comeca a animacao junto com o menu (K / botao de fechar), nao so quando o menu termina de sumir
+        if _G._scarsToolsHook==nil or _G._scarsToolsHook~=_G._nv_setWrapVisible then
+            local orig=_G._nv_setWrapVisible
+            if type(orig)=='function' then
+                local hooked=function(visible,instant,...)
+                    if not visible and not instant then
+                        local f=_G._scarsToolsClose
+                        if f then pcall(f) end
+                    end
+                    return orig(visible,instant,...)
+                end
+                _G._nv_setWrapVisible=hooked
+                _G._scarsToolsHook=hooked
+            end
+        end
+
         _G._scarsToolsWrapConn=_nvL.wrap:GetPropertyChangedSignal('Visible'):Connect(function()
             if not tools.Parent then return end
             if not _nvL.wrap.Visible then
+                if closing then return end -- a animacao termina sozinha
                 reopen=reopen or tools.Visible
                 tools.Visible=false
-            elseif reopen then
-                reopen=false
-                -- mantem a posicao onde foi arrastada
-                tools:SetAttribute('_nvDockBack',true)
-                tools.Visible=true
+            else
+                if closing then cancelClose(); reopen=false; return end -- reabriu no meio do fade
+                if reopen then
+                    reopen=false
+                    -- mantem a posicao onde foi arrastada
+                    tools:SetAttribute('_nvDockBack',true)
+                    tools.Visible=true
+                end
             end
         end)
     end
