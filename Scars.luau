@@ -589,9 +589,9 @@ Vector3.new(0.01,0.01,0.01)})end for i=1,7 do panes[i]=newPane(i)end
 local function attach(parent)for i=1,7 do if panes[i].Parent~=parent and not
 pcall(function()panes[i].Parent=parent end)then panes[i]=newPane(i)pcall(
 function()panes[i].Parent=parent end)end end end local live=false local function
-shown()local gui=frame:FindFirstAncestorWhichIsA('LayerCollector')if not(gui and
+shown()if not frame:IsDescendantOf(game)then return false end local gui=frame:FindFirstAncestorWhichIsA('LayerCollector')if not(gui and
 gui.Enabled)then return false end local node=frame while node and node~=gui do
-if node:IsA('GuiObject')and not node.Visible then return false end node=node.
+if node:IsA('GuiObject')and not node.Visible then return false end if node:IsA('CanvasGroup')and node.GroupTransparency>=0.98 then return false end node=node.
 Parent end if o.enabled and not o.enabled()then return false end return frame.
 AbsoluteSize.X>2,gui end local function setLive(on)if on==live then return end
 live=on attach(on and workspace.CurrentCamera or nil)useFocus(on)end
@@ -16659,11 +16659,11 @@ local function isApplied(char,bundle)
     end
     return true
 end
-local function reapplyOn(char)
+local function reapplyOn(char,skipFirst)
     applyToken+=1
     local token=applyToken
     local function current()
-        return token==applyToken and _G._scarsAnimBundle~=nil and _nvL.lp.Character==char
+        return token==applyToken and _G._scarsAnimBundle~=nil and _nvL.lp.Character==char and char:IsDescendantOf(game)
     end
     task.spawn(function()
         local animate=char:WaitForChild('Animate',10)
@@ -16672,13 +16672,16 @@ local function reapplyOn(char)
         if idle and not idle:FindFirstChildWhichIsA('Animation') then idle.ChildAdded:Wait() end
         task.defer(function()
             if not current() then return end
-            spoofAnimations(_G._scarsAnimBundle)
-            -- o jogo pode carregar a aparencia depois e voltar as animacoes; confere por 5s
-            local limit=os.clock()+5
-            while os.clock()<limit do
-                task.wait(0.1)
+            if not skipFirst then spoofAnimations(_G._scarsAnimBundle) end
+            -- [Scars] o jogo/Roblox pode recarregar a aparencia (ou trocar o Animate) bem depois e voltar
+            -- as animacoes pro padrao; fica conferindo enquanto o personagem existir (nao so 5s)
+            while current() do
+                task.wait(0.05)
                 if not current() then return end
-                if not isApplied(char,_G._scarsAnimBundle) then spoofAnimations(_G._scarsAnimBundle) end
+                if not isApplied(char,_G._scarsAnimBundle) then
+                    spoofAnimations(_G._scarsAnimBundle)
+                    task.wait(0.15)
+                end
             end
         end)
     end)
@@ -16692,6 +16695,8 @@ local function selectBundle(bundle)
     applyToken+=1
     _G._scarsAnimBundle=bundle
     spoofAnimations(bundle)
+    -- [Scars] mantem a escolha aplicada enquanto o personagem existir
+    do local c=_nvL.lp.Character if bundle and c then reapplyOn(c,true) end end
     -- [Scars] guarda a escolha para a proxima vez que o Scars for executado
     pcall(function()
         if not writefile then return end
