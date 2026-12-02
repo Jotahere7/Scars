@@ -16692,7 +16692,30 @@ local function selectBundle(bundle)
     applyToken+=1
     _G._scarsAnimBundle=bundle
     spoofAnimations(bundle)
+    -- [Scars] guarda a escolha para a proxima vez que o Scars for executado
+    pcall(function()
+        if not writefile then return end
+        if isfolder and makefolder and not isfolder('Scars') then makefolder('Scars') end
+        local data={}
+        if bundle=='CUSTOM' then data.bundle='CUSTOM' elseif bundle then data.bundle=bundle.name end
+        writefile('Scars/anim_bundle.json',game:GetService('HttpService'):JSONEncode(data))
+    end)
 end
+-- [Scars] restaura a ultima escolha salva
+pcall(function()
+    if not(readfile and isfile and isfile('Scars/anim_bundle.json')) then return end
+    local saved=game:GetService('HttpService'):JSONDecode(readfile('Scars/anim_bundle.json')).bundle
+    local found=nil
+    if saved=='CUSTOM' then found='CUSTOM'
+    elseif type(saved)=='string' then
+        for _,b in animBundles do if b.name==saved then found=b break end end
+    end
+    if found then
+        _G._scarsAnimBundle=found
+        local char=_nvL.lp.Character
+        if char then reapplyOn(char) end
+    end
+end)
 local function _setup()local PANEL_W,PANEL_H=280,480 _G._animBundlePanel=
 makeFloatingPanel(PANEL_W,PANEL_H,0.5,0.45)_G._animBundlePanel.Name=
 'AnimBundlePanel'_G._animBundlePanel.BackgroundTransparency=0 local abBar=
@@ -38145,6 +38168,18 @@ _initAutomatePanel=_initAutomatePanel _initAnimBundlePanel=function()return
 __DARKLUA_BUNDLE_MODULES.aE()({C=C,_cs=_cs,_nvL=_nvL,createInstance=
 createInstance,makeFloatingPanel=makeFloatingPanel,makePanelTitleBar=
 makePanelTitleBar,tween=tween})end _G._initAnimBundlePanel=_initAnimBundlePanel
+pcall(function()
+    if not(isfile and readfile and isfile('Scars/anim_bundle.json')) then return end
+    if not string.find(readfile('Scars/anim_bundle.json'),'"bundle"',1,true) then return end
+    local function run()
+        pcall(function()
+            if _G._animBundlePanel~=nil then return end
+            _G._nvEnsurePanel('_animBundlePanel',_G._initAnimBundlePanel)
+            if _G._animBundlePanel then _G._animBundlePanel.Visible=false end
+        end)
+    end
+    if _G._nvAfterBoot then _G._nvAfterBoot(1,run) else task.defer(run) end
+end)
 _initFakelagPanel=function()return __DARKLUA_BUNDLE_MODULES.aF()({_cs=_cs,_nvL=
 _nvL,bgWallpaper=bgWallpaper,makeFloatingPanel=makeFloatingPanel,
 makePanelTitleBar=makePanelTitleBar})end _G._initFakelagPanel=_initFakelagPanel
