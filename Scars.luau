@@ -48233,10 +48233,42 @@ function UI.statusPing(kind)
     ripple.Size=UDim2.fromScale(1,1); ripple.BackgroundTransparency=0.3
     UI.tween(ripple,{Size=UDim2.fromScale(3,3),BackgroundTransparency=1},0.6,Enum.EasingStyle.Quad)
 end
+-- [Scars] no modo embutido UI.Visible fica sempre true, entao o blur ficava ligado mesmo com a janela
+-- do Skin Changer fechada. Aqui checa se o host realmente esta na tela.
+function UI.hostShown()
+    if not UI.Embedded then return true end
+    local host=UI.EmbeddedHost
+    if not(host and host:IsDescendantOf(game)) then return false end
+    local node=host
+    while node do
+        if node:IsA('GuiObject') and not node.Visible then return false end
+        if node:IsA('LayerCollector') and node.Enabled==false then return false end
+        if node:IsA('CanvasGroup') and node.GroupTransparency>=0.98 then return false end
+        node=node.Parent
+    end
+    return true
+end
+function UI.blurGoal()
+    return UI.Visible and UI.hostShown() and not UI.Minimized and Store.Settings.GlassBlur and not Store.Settings.LowEffects and not UI.Motion.Auto and 9 or 0
+end
 function UI.effects(keepOrb)
     if not keepOrb then UI.Orb.Visible=(not UI.Visible or UI.Minimized) and Store.Settings.MobileOrb==true end
     local rich=UI.motion()=="full"
-    UI.tween(UI.Blur,{Size=UI.Visible and not UI.Minimized and Store.Settings.GlassBlur and not Store.Settings.LowEffects and not UI.Motion.Auto and 9 or 0},0.25)
+    UI.tween(UI.Blur,{Size=UI.blurGoal()},0.25)
+    if UI.Embedded and not UI.BlurWatch then
+        UI.BlurWatch=true
+        task.spawn(function()
+            local last=nil
+            while App.alive() and UI.Blur and UI.Blur.Parent do
+                local shown=UI.hostShown()
+                if shown~=last then
+                    last=shown
+                    pcall(function() UI.tween(UI.Blur,{Size=UI.blurGoal()},0.25) end)
+                end
+                task.wait(0.1)
+            end
+        end)
+    end
     UI.Main.BackgroundTransparency=UI.Embedded and 1 or (Store.Settings.LowEffects and 0 or 0.12)
     UI.Glow.Visible=not Store.Settings.LowEffects and not UI.Motion.Auto
     if rich and UI.Orb.Visible then UI.pulse(UI.OrbRing,{Transparency=0.7},1.5) else UI.stopPulse(UI.OrbRing,{Transparency=0.15}) end
