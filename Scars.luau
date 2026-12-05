@@ -1,3 +1,4 @@
+_G._nv_sq=function(n)if type(n)~='number'then return n end if n<8 then return n end if n<=16 then return 6 end return 8 end
 local __DARKLUA_BUNDLE_MODULES={cache={}::any}do do local function __modImpl()
 return function(env)local _nvL=env._nvL local createInstance=env.createInstance
 local UI_STYLES={transparent={BackgroundTransparency=1,BorderSizePixel=0},button
@@ -34,7 +35,130 @@ _nv_lazyFluent(object,node.icon)end local children=node.children if type(
 children)=='table'then for index=#children,1,-1 do stackN+=1 stackSpec[stackN]=
 children[index]stackHost[stackN]=object end end end return rootObject end _nvL.
 ui={mount=function(spec,parent,options)local refs=options and options.refs
-return mountNode(spec,parent,refs)end}end end function __DARKLUA_BUNDLE_MODULES.
+return mountNode(spec,parent,refs)end}
+do
+    local S=_G._scars or {}
+    S.palette={
+        obsidian=Color3.fromRGB(11,12,14),
+        graphite=Color3.fromRGB(23,24,27),
+        card=Color3.fromRGB(37,38,42),
+        elevated=Color3.fromRGB(46,48,53),
+        stroke=Color3.fromRGB(58,60,66),
+        silver=Color3.fromRGB(209,211,214),
+        silverBright=Color3.fromRGB(255,255,255),
+        silverMuted=Color3.fromRGB(209,211,214),
+        platinum=Color3.fromRGB(232,234,237),
+        dim=Color3.fromRGB(146,150,156),
+        danger=Color3.fromRGB(232,96,96),
+        dangerSurface=Color3.fromRGB(46,22,24),
+        dangerStroke=Color3.fromRGB(128,48,52),
+    }
+    S.tokens={
+        radius={panel=16,card=12,button=10,pill=999,chip=8},
+        motion={fast=0.16,normal=0.26,slow=0.42},
+        font={display=Enum.Font.GothamBlack,heading=Enum.Font.GothamBold,body=Enum.Font.GothamMedium,mono=Enum.Font.Code},
+    }
+    S.taglines={
+        pt='Cicatrizes contam histórias.',
+        en='Every scar tells a story.',
+        es='Cada cicatriz cuenta una historia.',
+        fr='Chaque cicatrice raconte une histoire.',
+        de='Jede Narbe erzählt eine Geschichte.',
+        ja='傷跡には物語がある。',
+        ['zh-cn']='每一道伤疤都有一个故事。',
+        ['zh-tw']='每一道傷疤都有一個故事。',
+    }
+    local function normalizeLocale(raw)
+        if type(raw)~='string'or raw==''then return 'en'end
+        local l=string.lower((raw:gsub('_','-')))
+        if l:find('^zh')then
+            if l:find('tw')or l:find('hk')or l:find('mo')or l:find('hant')then return 'zh-tw'end
+            return 'zh-cn'
+        end
+        local base=l:match('^([a-z]+)')or'en'
+        if S.taglines[base]then return base end
+        return 'en'
+    end
+    function S.locale()
+        local raw=''
+        pcall(function()
+            local ls=game:GetService('LocalizationService')
+            raw=ls.RobloxLocaleId or''
+            if raw==''then raw=ls.SystemLocaleId or''end
+        end)
+        return normalizeLocale(raw)
+    end
+    function S.tagline()
+        return S.taglines[S.locale()]or S.taglines.en
+    end
+    function S.bindTagline(lbl)
+        if typeof(lbl)~='Instance'then return end
+        lbl.Text=S.tagline()
+        local conn
+        pcall(function()
+            local ls=game:GetService('LocalizationService')
+            conn=ls:GetPropertyChangedSignal('RobloxLocaleId'):Connect(function()
+                if lbl.Parent then lbl.Text=S.tagline()end
+            end)
+        end)
+        if conn then
+            lbl.Destroying:Connect(function()pcall(function()conn:Disconnect()end)end)
+        end
+    end
+    function S.makeMark(parent,opts)
+        opts=type(opts)=='table'and opts or{}
+        local sz=tonumber(opts.size)or 20
+        local col=opts.color or S.palette.silverBright
+        local tr=tonumber(opts.transparency)or 0
+        local rot=tonumber(opts.rotation)or 0
+        local z=tonumber(opts.zIndex)or(parent and parent.ZIndex+1 or 5)
+        local holder=createInstance('Frame',{
+            Name=opts.name or'ScarsMark',
+            Parent=parent,
+            BackgroundTransparency=1,
+            BorderSizePixel=0,
+            Size=UDim2.fromOffset(sz,sz),
+            Position=opts.position or UDim2.fromOffset(0,0),
+            AnchorPoint=opts.anchor or Vector2.new(0,0),
+            ZIndex=z,
+        })
+        holder:SetAttribute('NvNoTone',true)
+        local thick=math.max(1.5,math.floor(sz*0.11+0.5))
+        local specs={
+            {x=0.26,h=0.68,t=math.min(1,tr+0.18)},
+            {x=0.50,h=0.92,t=tr},
+            {x=0.74,h=0.62,t=math.min(1,tr+0.22)},
+        }
+        local bars={}
+        for i,sp in specs do
+            local bar=createInstance('Frame',{
+                Name='Slash'..i,
+                Parent=holder,
+                AnchorPoint=Vector2.new(0.5,0.5),
+                Position=UDim2.fromScale(sp.x,0.5),
+                Size=UDim2.fromOffset(thick,math.max(6,math.floor(sz*sp.h+0.5))),
+                Rotation=rot,
+                BackgroundColor3=col,
+                BackgroundTransparency=sp.t,
+                BorderSizePixel=0,
+                ZIndex=z,
+            })
+            bar:SetAttribute('NvNoTone',true)
+            createInstance('UICorner',{Parent=bar,CornerRadius=UDim.new(1,0)})
+            if opts.metallic~=false then
+                createInstance('UIGradient',{
+                    Parent=bar,
+                    Rotation=90,
+                    Color=ColorSequence.new(S.palette.silverBright,S.palette.platinum),
+                })
+            end
+            bars[i]=bar
+        end
+        return holder,bars
+    end
+    _G._scars=S
+end
+end end function __DARKLUA_BUNDLE_MODULES.
 a():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.a if not v then v=
 {c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.a=v end return v.c end end do
 local function __modImpl()return function(env)local _nvL=env._nvL local
@@ -56,49 +180,48 @@ typeof(hui)=='function'then h=hui()end if typeof(h)~='Instance'and typeof(hui)==
 IgnoreGuiInset=true,ResetOnSpawn=false,DisplayOrder=100000,ZIndexBehavior=Enum.
 ZIndexBehavior.Sibling,children={{'Frame',ref='root',Name='Root',Size=UDim2.
 fromScale(1,1),BackgroundTransparency=1,BorderSizePixel=0,children={{'Frame',ref
-='scrim',Name='Wash',Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(8
-,8,9),BackgroundTransparency=1,BorderSizePixel=0,Active=true,ZIndex=1},{
+='scrim',Name='Wash',Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(11,12,14),BackgroundTransparency=1,BorderSizePixel=0,Active=true,ZIndex=1},{
 'CanvasGroup',ref='card',Name='Card',AnchorPoint=Vector2.new(0.5,0.5),Position=
-UDim2.new(0.5,0,0.5,10),Size=UDim2.fromOffset(208,188),BackgroundTransparency=1,
+UDim2.new(0.5,0,0.5,10),Size=UDim2.fromOffset(264,216),BackgroundTransparency=1,
 BorderSizePixel=0,GroupTransparency=1,ZIndex=2,children={{'UICorner',
-CornerRadius=UDim.new(0,28)},{'Frame',ref='surface',Name='Surface',Size=UDim2.
+CornerRadius=UDim.new(0,8)},{'Frame',ref='surface',Name='Surface',Size=UDim2.
 fromScale(1,1),BorderSizePixel=0,BackgroundColor3=Color3.new(1,1,1),
-BackgroundTransparency=0,ZIndex=2,children={{'UICorner',CornerRadius=UDim.new(0,
-28)},{'UIGradient',ref='body',Name='Body',Rotation=90,Color=ColorSequence.new(
-Color3.fromRGB(8,8,9),Color3.fromRGB(26,26,28))},{'UIStroke',ref='rim',Name=
-'Rim',ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3.new(1,1,1),
-Thickness=1,children={{'UIGradient',ref='rimLight',Rotation=90,Transparency=
-NumberSequence.new({NumberSequenceKeypoint.new(0,0.84),NumberSequenceKeypoint.
-new(0.5,0.92),NumberSequenceKeypoint.new(1,0.78)})}}}}},{'CanvasGroup',ref=
+BackgroundTransparency=0,ZIndex=2,children={{'UICorner',CornerRadius=UDim.new(0,8)},{'UIGradient',ref='body',Name='Body',Rotation=90,Color=ColorSequence.new(
+Color3.fromRGB(37,38,42),Color3.fromRGB(23,24,27))},{'UIStroke',ref='rim',Name=
+'Rim',ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3.fromRGB(58,60,66),Thickness=1,children={{'UIGradient',ref='rimLight',Rotation=90,Transparency=
+NumberSequence.new({NumberSequenceKeypoint.new(0,0.22),NumberSequenceKeypoint.
+new(0.5,0.45),NumberSequenceKeypoint.new(1,0.35)})}}}}},{'Frame',ref=
+'accentTop',Name='AccentTop',AnchorPoint=Vector2.new(0.5,0),Position=UDim2.
+new(0.5,0,0,0),Size=UDim2.fromOffset(72,2),BackgroundColor3=Color3.fromRGB(209,211,214),BackgroundTransparency=0.22,BorderSizePixel=0,ZIndex=4,children={{
+'UICorner',CornerRadius=UDim.new(1,0)}}},{'CanvasGroup',ref=
 'shine',Name='SurfaceShine',Position=UDim2.fromOffset(0,0),Size=UDim2.new(1,0,0,
-56),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=3,Active=false,GroupColor3
-=Color3.new(1,1,1),GroupTransparency=0,children={{'UICorner',CornerRadius=UDim.
-new(0,28)},{'Frame',ref='shineFill',Name='Fill',Size=UDim2.fromScale(1,1),
-BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=0.84,
+58),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=3,Active=false,GroupColor3
+=Color3.new(1,1,1),GroupTransparency=0,children={{'UICorner',CornerRadius=UDim.new(0,8)},{'Frame',ref='shineFill',Name='Fill',Size=UDim2.fromScale(1,1),
+BackgroundColor3=Color3.fromRGB(209,211,214),BackgroundTransparency=0.95,
 BorderSizePixel=0,ZIndex=1,children={{'UIGradient',ref='shineGrad',Rotation=90,
-Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.14),
-NumberSequenceKeypoint.new(0.3,0.62),NumberSequenceKeypoint.new(0.62,0.94),
+Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.35),
+NumberSequenceKeypoint.new(0.45,0.78),NumberSequenceKeypoint.new(0.8,0.96),
 NumberSequenceKeypoint.new(1,1)})}}}}},{'TextLabel',ref='title',Name='Title',
-BackgroundTransparency=1,Position=UDim2.fromOffset(16,20),Size=UDim2.fromOffset(
-176,18),Font=Enum.Font.GothamBold,TextSize=14,TextColor3=Color3.fromRGB(244,244,
-244),Text='Scars',TextXAlignment=Enum.TextXAlignment.Center,TextYAlignment=
+BackgroundTransparency=1,Position=UDim2.fromOffset(16,18),Size=UDim2.fromOffset(
+232,20),Font=Enum.Font.GothamBlack,TextSize=16,TextColor3=Color3.fromRGB(255,255,255),Text='S C A R S',TextXAlignment=Enum.TextXAlignment.Center,TextYAlignment=
+Enum.TextYAlignment.Center,ZIndex=4},{'TextLabel',ref='tagline',Name='Tagline',
+BackgroundTransparency=1,Position=UDim2.fromOffset(18,38),Size=UDim2.fromOffset(
+228,24),Font=Enum.Font.GothamMedium,TextSize=11,TextWrapped=true,TextColor3=Color3.fromRGB(209,211,214),Text='Every scar tells a story.',TextXAlignment=Enum.TextXAlignment.Center,TextYAlignment=
 Enum.TextYAlignment.Center,ZIndex=4},{'Frame',ref='host',Name='Mark',AnchorPoint
-=Vector2.new(0.5,0.5),Position=UDim2.fromOffset(104,92),Size=UDim2.fromOffset(64
-,64),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=5,children={{'Frame',ref=
+=Vector2.new(0.5,0.5),Position=UDim2.fromOffset(132,114),Size=UDim2.fromOffset(60
+,60),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=5,children={{'Frame',ref=
 'ring',Name='Ring',AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5
-,0.5),Size=UDim2.fromOffset(64,64),BackgroundTransparency=1,BorderSizePixel=0,
+,0.5),Size=UDim2.fromOffset(60,60),BackgroundTransparency=1,BorderSizePixel=0,
 Rotation=0,ZIndex=5,children={{'UICorner',CornerRadius=UDim.new(1,0)},{
-'UIStroke',ref='stroke',ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3
-.fromRGB(242,242,244),Thickness=2,Transparency=0,children={{'UIGradient',ref=
+'UIStroke',ref='stroke',ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3.fromRGB(209,211,214),Thickness=1.5,Transparency=0.15,children={{'UIGradient',ref=
 'sweep',Rotation=90,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(
-0,0),NumberSequenceKeypoint.new(0.14,0.28),NumberSequenceKeypoint.new(0.32,0.86)
-,NumberSequenceKeypoint.new(1,0.86)})}}}}}}},{'TextLabel',ref='caption',Name=
-'Status',BackgroundTransparency=1,Position=UDim2.fromOffset(16,146),Size=UDim2.
-fromOffset(176,18),Font=Enum.Font.GothamMedium,TextSize=13,TextColor3=Color3.
-fromRGB(160,160,160),Text='Loading resources..',TextXAlignment=Enum.
+0,0),NumberSequenceKeypoint.new(0.18,0.22),NumberSequenceKeypoint.new(0.38,0.88)
+,NumberSequenceKeypoint.new(1,0.88)})}}}}}}},{'TextLabel',ref='caption',Name=
+'Status',BackgroundTransparency=1,Position=UDim2.fromOffset(16,174),Size=UDim2.
+fromOffset(232,20),Font=Enum.Font.GothamMedium,TextSize=12,TextColor3=Color3.fromRGB(146,150,156),Text='Loading resources..',TextXAlignment=Enum.
 TextXAlignment.Center,TextYAlignment=Enum.TextYAlignment.Center,ZIndex=6}}}}}}},
 nil,{refs=refs})local scrim=refs.scrim local card=refs.card local sweep=refs.
-sweep local ring=refs.ring local caption=refs.caption pcall(function()refs.rim.
+sweep local ring=refs.ring local caption=refs.caption if _G._scars then _G._scars.bindTagline(refs.tagline) _G._scars.makeMark(refs.host,{size=34,anchor=Vector2.new(0.5,0.5),position=UDim2.fromScale(0.5,0.5),zIndex=6}) end pcall(function()refs.rim.
 BorderStrokePosition=Enum.BorderStrokePosition.Inner end)pcall(function()refs.
 stroke.BorderStrokePosition=Enum.BorderStrokePosition.Center end)pcall(function(
 )refs.shine.Interactable=false end)local shadow pcall(function()shadow=
@@ -121,17 +244,68 @@ then protectgui(gui)end end)pcall(function()gui:SetAttribute('_nvLS',true)end)
 end if not gui.Parent then pcall(function()gui:Destroy()end)_G._nv_ls_boot=nil
 return end local spin=90 local born=os.clock()local fadeAt local dying=false
 local function quintOut(t)t=math.clamp(t,0,1)local u=1-t return 1-u*u*u*u*u end
+local tweenService=game:GetService('TweenService')
+local guiService=game:GetService('GuiService')
+local slashMode=false
 local function paint(dt)spin=(spin+(dt or 0)*(360/1.6))%360 sweep.Rotation=spin
-ring.Rotation=0 local vis=quintOut((os.clock()-born)/0.48)if fadeAt then vis=vis
-*(1-quintOut((os.clock()-fadeAt)/0.42))end card.GroupTransparency=1-vis scrim.
+ring.Rotation=0 if slashMode then return end local vis=quintOut((os.clock()-born)/0.48)if fadeAt then vis=vis
+*(1-quintOut((os.clock()-fadeAt)/0.38))end card.GroupTransparency=1-vis scrim.
 BackgroundTransparency=1-vis*0.58 card.Position=UDim2.new(0.5,0,0.5,math.floor((
 1-vis)*10+0.5))if shadow then shadow.Transparency=0.45+0.55*card.
 GroupTransparency end end paint(0)local function kill()_nvL.discard(gui)_G.
 _nv_ls=nil _G._nv_ls_status=nil _G._nv_ls_setstage=nil _G._nv_ls_fade=nil end
 local conn conn=runService.RenderStepped:Connect(function(dt)if not gui.Parent
-then conn:Disconnect()return end paint(dt)if fadeAt and os.clock()-fadeAt>=0.42
-then conn:Disconnect()kill()end end)local function fade()if dying then return
-end dying=true fadeAt=fadeAt or os.clock()end _G._nv_ls=gui _G._nv_ls_status=
+then conn:Disconnect()return end paint(dt)if not slashMode and fadeAt and os.clock()-fadeAt>=0.38
+then conn:Disconnect()kill()end end)local function playSlashReveal()
+slashMode=true local root=refs.root local curT=scrim.BackgroundTransparency
+scrim.Active=false scrim.Visible=false
+local cardOff=card.Position.Y.Offset
+local q16=TweenInfo.new(0.16,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
+tweenService:Create(card,q16,{GroupTransparency=1,Position=UDim2.new(0.5,0,0.5,cardOff+6)}):Play()
+if shadow then tweenService:Create(shadow,q16,{Transparency=1}):Play()end
+local leftHalf=createInstance('Frame',{Parent=root,Name='SlashLeft',Position=UDim2.fromScale(0,0),Size=UDim2.fromScale(0.5,1),BackgroundColor3=Color3.fromRGB(11,12,14),BackgroundTransparency=curT,BorderSizePixel=0,ZIndex=10,Active=false})
+local rightHalf=createInstance('Frame',{Parent=root,Name='SlashRight',Position=UDim2.fromScale(0.5,0),Size=UDim2.fromScale(0.5,1),BackgroundColor3=Color3.fromRGB(11,12,14),BackgroundTransparency=curT,BorderSizePixel=0,ZIndex=10,Active=false})
+local cutAura=createInstance('Frame',{Parent=root,Name='CutAura',AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,0),Size=UDim2.new(0,14,0,0),BackgroundColor3=Color3.fromRGB(209,211,214),BackgroundTransparency=0.78,BorderSizePixel=0,ZIndex=11,Active=false})
+createInstance('UIGradient',{Parent=cutAura,Rotation=0,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(0.5,0.2),NumberSequenceKeypoint.new(1,1)})})
+local cutLine=createInstance('Frame',{Parent=root,Name='CutLine',AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,0),Size=UDim2.new(0,2,0,0),BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=0.06,BorderSizePixel=0,ZIndex=12,Active=false})
+local echoL=createInstance('Frame',{Parent=root,Name='EchoL',AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,-14,0,0),Size=UDim2.new(0,1,0,0),BackgroundColor3=Color3.fromRGB(209,211,214),BackgroundTransparency=0.72,BorderSizePixel=0,ZIndex=11,Active=false})
+local echoR=createInstance('Frame',{Parent=root,Name='EchoR',AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,14,0,0),Size=UDim2.new(0,1,0,0),BackgroundColor3=Color3.fromRGB(209,211,214),BackgroundTransparency=0.72,BorderSizePixel=0,ZIndex=11,Active=false})
+local slashHead=createInstance('Frame',{Parent=root,Name='SlashHead',AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.5,0,-0.12,0),Size=UDim2.fromOffset(3,120),BackgroundColor3=Color3.fromRGB(232,234,237),BackgroundTransparency=0,BorderSizePixel=0,ZIndex=14,Active=false})
+createInstance('UICorner',{Parent=slashHead,CornerRadius=UDim.new(1,0)})
+createInstance('UIGradient',{Parent=slashHead,Rotation=90,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(0.35,0.1),NumberSequenceKeypoint.new(0.65,0),NumberSequenceKeypoint.new(1,0.9)})})
+local slashGlow=createInstance('Frame',{Parent=slashHead,Name='Glow',AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromOffset(20,144),BackgroundColor3=Color3.fromRGB(209,211,214),BackgroundTransparency=0.68,BorderSizePixel=0,ZIndex=13,Active=false})
+createInstance('UICorner',{Parent=slashGlow,CornerRadius=UDim.new(1,0)})
+createInstance('UIGradient',{Parent=slashGlow,Rotation=90,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(0.5,0.25),NumberSequenceKeypoint.new(1,1)})})
+local slashInfo=TweenInfo.new(0.24,Enum.EasingStyle.Exponential,Enum.EasingDirection.Out)
+local echoInfo=TweenInfo.new(0.26,Enum.EasingStyle.Quint,Enum.EasingDirection.Out,0,false,0.03)
+tweenService:Create(slashHead,slashInfo,{Position=UDim2.new(0.5,0,1.14,0)}):Play()
+tweenService:Create(cutLine,slashInfo,{Size=UDim2.new(0,2,1,0)}):Play()
+tweenService:Create(cutAura,slashInfo,{Size=UDim2.new(0,14,1,0)}):Play()
+tweenService:Create(echoL,echoInfo,{Size=UDim2.new(0,1,1,0)}):Play()
+tweenService:Create(echoR,echoInfo,{Size=UDim2.new(0,1,1,0)}):Play()
+task.delay(0.16,function()
+if not gui.Parent then return end
+local partInfo=TweenInfo.new(0.38,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
+local fadeInfo=TweenInfo.new(0.30,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
+tweenService:Create(leftHalf,partInfo,{Position=UDim2.fromScale(-0.08,0),BackgroundTransparency=1}):Play()
+tweenService:Create(rightHalf,partInfo,{Position=UDim2.fromScale(0.58,0),BackgroundTransparency=1}):Play()
+tweenService:Create(cutLine,fadeInfo,{BackgroundTransparency=1,Size=UDim2.new(0,4,1,0)}):Play()
+tweenService:Create(cutAura,fadeInfo,{BackgroundTransparency=1,Size=UDim2.new(0,24,1,0)}):Play()
+tweenService:Create(echoL,fadeInfo,{BackgroundTransparency=1,Position=UDim2.new(0.5,-22,0,0)}):Play()
+tweenService:Create(echoR,fadeInfo,{BackgroundTransparency=1,Position=UDim2.new(0.5,22,0,0)}):Play()
+tweenService:Create(slashHead,fadeInfo,{BackgroundTransparency=1}):Play()
+tweenService:Create(slashGlow,fadeInfo,{BackgroundTransparency=1}):Play()
+end)
+task.delay(0.58,function()
+if conn then conn:Disconnect()end
+kill()
+end)
+end
+local function fade()if dying then return end dying=true scrim.Active=false fadeAt=fadeAt or os.clock()
+local reduced=false pcall(function()reduced=guiService.ReducedMotionEnabled==true end)
+if reduced then return end
+playSlashReveal()
+end _G._nv_ls=gui _G._nv_ls_status=
 caption _G._nv_ls_setstage=function(text)if type(text)=='string'and text~=''then
 caption.Text=text end end _G._nv_ls_fade=fade _G._nv_bootPulse=os.clock()task.
 spawn(function()while gui.Parent and not dying and not _G._nv_bootDone do task.
@@ -426,7 +600,7 @@ function M.slide(parent,x,y,w,h,o)o=o or{}local PAD=4 local grip=h-PAD*2 local
 travel=w-PAD*2-grip local k=260+math.clamp(o.speed or 50,0,100)/100*640 local
 mass=0.9 local crit=2*math.sqrt(k*mass)local back=crit*(1-(o.bounce or 0.2))
 local fold=2*math.pi/0.3 local z=o.z or 20 local HANDLE=o.handle or Color3.
-fromRGB(245,245,245)local GOOD=o.good or Color3.fromRGB(52,199,89)local BAD=o.
+fromRGB(245,245,245)local GOOD=o.good or Color3.fromRGB(255,255,255)local BAD=o.
 bad or C.DANGER local INK=Color3.fromRGB(24,24,27)local textSize=math.clamp(math
 .floor(h*0.25+0.5),13,17)local iconPx=math.floor(grip*0.42+0.5)local track=
 createInstance('Frame',{Parent=parent,Name='SlideCommit',BackgroundTransparency=
@@ -439,7 +613,7 @@ ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3.new(1,1,1),Transparency
 =0.92,Thickness=1})local dip=createInstance('UIScale',{Parent=body})local label=
 createInstance('TextLabel',{Parent=track,Name='Label',BackgroundTransparency=1,
 Size=UDim2.fromScale(1,1),Font=Enum.Font.GothamMedium,TextSize=textSize,
-TextColor3=Color3.fromRGB(150,150,156),Text=o.label or'Slide to confirm',ZIndex=
+TextColor3=Color3.fromRGB(146,150,156),Text=o.label or'Slide to confirm',ZIndex=
 z+1})local trail=createInstance('Frame',{Parent=track,Name='Trail',
 BackgroundColor3=HANDLE,BorderSizePixel=0,Position=UDim2.fromOffset(PAD,PAD),
 Size=UDim2.fromOffset(grip,grip),ZIndex=z+2})createInstance('UICorner',{Parent=
@@ -557,7 +731,7 @@ paletteLook and palette then return palette end paletteKey,paletteLook=c,look
 local white=Color3.fromRGB(246,246,248)if look and look.ink then local keys=look
 .ink.Keypoints palette={keys[1].Value,keys[#keys].Value,white}elseif typeof(c)~=
 'Color3'then palette={white,Color3.fromRGB(196,196,206),white}else local h,s=c:
-ToHSV()local soft=Color3.fromHSV(h,math.min(s,0.55),1)palette={white,white:Lerp(
+ToHSV()local soft=Color3.fromHSV(h,0,1)palette={white,white:Lerp(
 soft,0.55),white:Lerp(soft,0.25)}end return palette end function M.gradientText(
 label,o)o=o or{}if not(label and label:IsA('GuiObject'))then return end local
 grad=label:FindFirstChild('LiveGradient')if grad then return grad end label.
@@ -589,9 +763,9 @@ Vector3.new(0.01,0.01,0.01)})end for i=1,7 do panes[i]=newPane(i)end
 local function attach(parent)for i=1,7 do if panes[i].Parent~=parent and not
 pcall(function()panes[i].Parent=parent end)then panes[i]=newPane(i)pcall(
 function()panes[i].Parent=parent end)end end end local live=false local function
-shown()if not frame:IsDescendantOf(game)then return false end local gui=frame:FindFirstAncestorWhichIsA('LayerCollector')if not(gui and
+shown()local gui=frame:FindFirstAncestorWhichIsA('LayerCollector')if not(gui and
 gui.Enabled)then return false end local node=frame while node and node~=gui do
-if node:IsA('GuiObject')and not node.Visible then return false end if node:IsA('CanvasGroup')and node.GroupTransparency>=0.98 then return false end node=node.
+if node:IsA('GuiObject')and not node.Visible then return false end node=node.
 Parent end if o.enabled and not o.enabled()then return false end return frame.
 AbsoluteSize.X>2,gui end local function setLive(on)if on==live then return end
 live=on attach(on and workspace.CurrentCamera or nil)useFocus(on)end
@@ -902,8 +1076,7 @@ _nv_glowBreath=function(level)accent.breath=level for _,rec in glows do
 paintGlow(rec)end end _G._nv_paintGlass=function(body,rim)if not active()or not
 body.Parent then return end paint(body,rim)end _G._nv_setTint=function(color,
 duration)if typeof(color)~='Color3'or _G._nv_immersiveMusic==false then color=
-nil end if typeof(_G._nv_themeColor)=='Color3'then color=_G._nv_themeColor end
-local e=smooth(progress)from={tint=mix(from.tint,goal.tint,e),k=from.k+(goal.k-
+nil end color=nil local e=smooth(progress)from={tint=mix(from.tint,goal.tint,e),k=from.k+(goal.k-
 from.k)*e,look=e>=0.5 and goal.look or from.look}goal={tint=color,k=color and 1
 or 0,look=color and _G._nv_themeLook or nil}_G._nv_tintColor=color if _G.
 _nv_repaintSwitches then pcall(_G._nv_repaintSwitches,duration)end progress,t0=0
@@ -970,8 +1143,8 @@ color=p and p.color or theme.parse(saved.hex)_G._nv_themeName=p and p.name or(
 color and'Custom'or'Default')_G._nv_themeColor=color theme.retint(0.6)end
 function theme.inline(parent,o)o=o or{}local kit=_G._nv_kit local w,z=o.w or 244
 ,o.z or 22 local rowH=o.rowH or 30 local textSize=o.textSize or 12 local labelW=
-o.labelW or 70 local LINE=o.line or 30 local SUBTLE=Color3.fromRGB(150,150,156)
-local WHITE,OFF=Color3.fromRGB(242,242,244),Color3.fromRGB(58,58,62)local state=
+o.labelW or 70 local LINE=o.line or 30 local SUBTLE=Color3.fromRGB(146,150,156)
+local WHITE,OFF=Color3.fromRGB(255,255,255),Color3.fromRGB(58,58,62)local state=
 {at=0,dirty=false}state.h,state.s,state.v=theme.seed():ToHSV()if state.v<0.5
 then state.v=0.9 end local holder=createInstance('Frame',{Name='ColorPicker',
 BackgroundTransparency=1,BorderSizePixel=0,ZIndex=z,Size=UDim2.fromOffset(w,LINE
@@ -1005,7 +1178,7 @@ SetAttribute('NvNoTone',true)end local field=createInstance('Frame',{Parent=
 holder,Position=UDim2.fromOffset(0,LINE*2+8),Size=UDim2.fromOffset(w,rowH),
 BorderSizePixel=0,ZIndex=z,BackgroundColor3=Color3.new(1,1,1),
 BackgroundTransparency=0.94})createInstance('UICorner',{Parent=field,
-CornerRadius=UDim.new(0,10)})local fieldRim=createInstance('UIStroke',{Parent=
+CornerRadius=UDim.new(0,6)})local fieldRim=createInstance('UIStroke',{Parent=
 field,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3.new(1,1,1),
 Transparency=0.92})local dotSize=rowH-14 local dot=createInstance('Frame',{
 Parent=field,AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,10,0.5,0),Size=
@@ -1053,7 +1226,7 @@ state.h,state.s,state.v=c:ToHSV()if state.v<0.5 then state.v=0.9 end end paint(
 userInputService:GetFocusedTextBox()==hexBox)end sync()return holder,sync,LINE*2
 +8+rowH end _G._nv_themePicker=theme.inline function theme.swatches(parent,o)o=o
 or{}local kit=_G._nv_kit local textService=game:GetService('TextService')local
-WHITE,INK=Color3.fromRGB(242,242,244),Color3.fromRGB(18,18,20)local h,gap,z=o.
+WHITE,INK=Color3.fromRGB(255,255,255),Color3.fromRGB(23,24,27)local h,gap,z=o.
 size or 30,o.gap or 6,o.z or 22 local fs=o.labelSize or 11 local dotS=math.
 floor(h*0.36+0.5)local names={}for _,p in theme.presets do names[#names+1]=p.
 name end names[#names+1]='Custom'local widths,total,widest={},0,0 for n,name in
@@ -1508,8 +1681,7 @@ return v.c end end do local function __modImpl()return function(env)local C=env.
 C local _isMobile=env._isMobile local _nvL=env._nvL local createInstance=env.
 createInstance local pill=env.pill local runService=env.runService local
 saveSettings=env.saveSettings local tween=env.tween local userInputService=env.
-userInputService local wrapSg=env.wrapSg local SUBTLE=Color3.fromRGB(150,150,156
-)local kit={SUBTLE=SUBTLE}pill.kit=kit pill.decks,pill.deckRefresh={},{}_G.
+userInputService local wrapSg=env.wrapSg local SUBTLE=Color3.fromRGB(146,150,156)local kit={SUBTLE=SUBTLE}pill.kit=kit pill.decks,pill.deckRefresh={},{}_G.
 _nv_kit,_G._nv_decks,_G._nv_deckRefresh=kit,pill.decks,pill.deckRefresh _G.
 _nv_deckMode=function()return pill.deckMode end _G._nv_stageGui=wrapSg local
 shade=createInstance('Frame',{Parent=wrapSg,Name='Shade',Size=UDim2.fromScale(1,
@@ -1557,20 +1729,33 @@ _nvL.menuWallpaperOpacity=math.clamp(tonumber(n)or 0.5,0,1)pill.paintMenuWall()
 if not skipSave and type(saveSettings)=='function'then pcall(saveSettings)end
 end _G._nv_getMenuWallpaper=function()return _nvL.menuWallpaper,_nvL.
 menuWallpaperOpacity end if _nvL.menuWallpaper~=''then task.defer(_G.
-_nv_setMenuWallpaper,_nvL.menuWallpaper,true)end local MARGIN,TOP,BOTTOM=40,34,
-90 local corners={}for key,anchor in{tl=Vector2.new(0,0),tr=Vector2.new(1,0),bl=
+_nv_setMenuWallpaper,_nvL.menuWallpaper,true)end local LEFT_M,RIGHT_M,TOP,BOTTOM=94,32,
+54,28 local corners={}for key,anchor in{tl=Vector2.new(0,0),tr=Vector2.new(1,0),bl=
 Vector2.new(0,1),br=Vector2.new(1,1)}do local f=key=='bl'and pill.deck or
 createInstance('Frame',{Parent=wrapSg})f.Name='Corner_'..key f.AnchorPoint=
 anchor f.Size=UDim2.fromOffset(1000,600)f.BackgroundTransparency=1 f.
 BorderSizePixel=0 f.ZIndex=12 local scale=f:FindFirstChildOfClass('UIScale')or
 createInstance('UIScale',{Parent=f})corners[key]={frame=f,scale=scale,anchor=
-anchor}end pill.corners=corners local FULL_W,FULL_H=1040+2*MARGIN+160,TOP+72+24+
-(360+14+118)+BOTTOM pill.onScale=function(s)local cam=workspace.CurrentCamera
-local vp=cam and cam.ViewportSize or Vector2.new(1280,720)s=math.max(0.1,math.
-min(s,vp.X/FULL_W,vp.Y/FULL_H))for key,c in corners do c.scale.Scale=s local
-right,bottom=c.anchor.X==1,c.anchor.Y==1 c.frame.Position=UDim2.new(c.anchor.X,(
-right and-MARGIN or MARGIN)*s,c.anchor.Y,(bottom and-BOTTOM or TOP)*s)end end
-pill.onScale(_G._getScale())function kit.text(parent,value,font,size,color,x,y,w
+anchor}end pill.corners=corners local DESIGN_W,DESIGN_H=1040,644 local
+guiService=game:GetService('GuiService')local function getTopInset()local ok,
+inset=pcall(function()return guiService:GetGuiInset()end)return(ok and typeof(
+inset)=='Vector2')and inset.Y or 0 end pill.getBounds=function()local cam=
+workspace.CurrentCamera local vp=cam and cam.ViewportSize or Vector2.new(1280,
+720)local topPx=math.max(TOP,getTopInset()+8)local bottomPx=vp.Y<500 and math.
+max(12,math.floor(BOTTOM*vp.Y/600))or BOTTOM local rightPx=vp.X<600 and math.max(
+12,math.floor(RIGHT_M*vp.X/800))or RIGHT_M local leftPx=LEFT_M if _nvL.wrap and
+_nvL.wrap.Parent then local ds=tonumber(_G._getScale and _G._getScale())or 1 if
+ds<=0 then ds=1 end local dw=(pill.closedW or 56)*ds local wPos=_nvL.wrap.
+Position local wx=wPos.X.Scale*vp.X+wPos.X.Offset if wx<vp.X*0.45 then leftPx=
+math.max(LEFT_M,math.ceil(wx+dw+18))end end return vp,leftPx,rightPx,topPx,
+bottomPx end pill.onScale=function(s)local vp,leftPx,rightPx,topPx,bottomPx=pill
+.getBounds()local availW=math.max(120,vp.X-leftPx-rightPx)local availH=math.max(
+120,vp.Y-topPx-bottomPx)s=math.max(0.25,math.min(s,availW/DESIGN_W,availH/
+DESIGN_H))pill.cornerScale=s for key,c in corners do c.scale.Scale=s local
+right,bottom=c.anchor.X==1,c.anchor.Y==1 c.frame.Position=UDim2.new(c.anchor.X,
+right and-rightPx or leftPx,c.anchor.Y,bottom and-bottomPx or topPx)end if pill.
+clampDeck and type(pill.deckMode)=='number'then pill.clampDeck(pill.deckMode)end
+end pill.onScale(_G._getScale())function kit.text(parent,value,font,size,color,x,y,w
 ,h,align)local l=createInstance('TextLabel',{Parent=parent,
 BackgroundTransparency=1,BorderSizePixel=0,Font=font,TextSize=size,TextColor3=
 color,Text=value,Position=UDim2.fromOffset(x,y),Size=UDim2.fromOffset(w,h),
@@ -1589,7 +1774,7 @@ SetAttribute('RestXS',right and 1 or 0)c:SetAttribute('RestX',right and-x or x)c
 y)c.Position=pill.restOf(c)c.Visible=false c.ZIndex=14 c:SetAttribute('RestW',w)
 c:SetAttribute('RestH',h)c:SetAttribute('Bare',bare and true or false)c.
 BackgroundTransparency=1 c.BorderSizePixel=0 if not asFrame then pill.setFade(c,
-1)end if not bare then _G._nv_glass(c,h<=60 and math.floor(h/2)or 28)if kit.
+1)end if not bare then _G._nv_glass(c,(name=='Clock'or name=='Executor')and 12 or(h<=60 and math.floor(h/2)or 28))if kit.
 makeDraggable and h>48 then kit.makeDraggable(c)end end if asFrame then pill.
 setFade(c,1)end table.insert(deck,c)return c end local LAYOUT_FILE=
 'Scars/layout.json'local hs=game:GetService('HttpService')local saved={}
@@ -1706,13 +1891,12 @@ FindFirstChild('Zoom')if zoom and zoom:IsA('UIScale')and zoom.Scale~=s then zoom
 .Scale=s end local corner=c:FindFirstChildOfClass('UICorner')local surface=c:
 FindFirstChild('Surface')if corner and not c:GetAttribute('BaseRadius')then c:
 SetAttribute('BaseRadius',corner.CornerRadius.Offset)end local r=(c:
-GetAttribute('BaseRadius')or 0)/s if corner then corner.CornerRadius=UDim.new(0,
-r)end if surface then local sc=surface:FindFirstChildOfClass('UICorner')if sc
-then sc.CornerRadius=UDim.new(0,r)end local rim=surface:FindFirstChild('Rim')if
+GetAttribute('BaseRadius')or 0)/s if corner then corner.CornerRadius=UDim.new(0,_G._nv_sq(r))end if surface then local sc=surface:FindFirstChildOfClass('UICorner')if sc
+then sc.CornerRadius=UDim.new(0,_G._nv_sq(r))end local rim=surface:FindFirstChild('Rim')if
 rim then rim.Thickness=1/s end end local plate=pill.revealPlate[c]local kids=c:
 GetChildren()if plate and plate.Parent==c then for _,k in plate:GetChildren()do
 kids[#kids+1]=k end end for _,k in kids do if k:GetAttribute('NvRim')then local
-kc=k:FindFirstChildOfClass('UICorner')if kc then kc.CornerRadius=UDim.new(0,r)
+kc=k:FindFirstChildOfClass('UICorner')if kc then kc.CornerRadius=UDim.new(0,_G._nv_sq(r))
 end local ks=k:FindFirstChildOfClass('UIStroke')if ks then ks.Thickness=(
 tonumber(k:GetAttribute('NvRim'))or 1)/s end end end for name,size in ZONES do
 local z=c:FindFirstChild(name)if z then z.Size=size(s)end end end function kit.
@@ -1812,16 +1996,17 @@ function()c.ZIndex=h.z end)remember(c)if pill.paintReset then pill.paintReset()
 end return end local ui=c.Parent:FindFirstChildOfClass('UIScale')local sc=ui and
 ui.Scale or 1 if _G._nv_snapCards~=false then pcall(kit.snapCard,c,sc)end local
 cam=workspace.CurrentCamera local vp=cam and cam.ViewportSize or Vector2.new(
-1280,720)local inset=game:GetService('GuiService'):GetGuiInset()local goal=pill.
+1280,720)local okIn,inVec=pcall(function()return game:GetService('GuiService'):GetGuiInset()end)local topMin=math.max(8,((okIn and typeof(inVec)=='Vector2')and inVec.Y or 0)+8)local goal=pill.
 restOf(c)local p=c.AbsolutePosition+(Vector2.new(goal.X.Offset,goal.Y.Offset)-
 Vector2.new(c.Position.X.Offset,c.Position.Y.Offset))*sc local sz=c.AbsoluteSize
-local fixX=math.max(0,8-p.X)-math.max(0,p.X+sz.X-(vp.X-8))local fixY=math.max(0,
-8-inset.Y-p.Y)-math.max(0,p.Y+sz.Y-(vp.Y-inset.Y-8))c:SetAttribute('DragDX',(c:
+local minX=8 if _nvL.wrap and _nvL.wrap.Parent and _nvL.wrap.Visible then local wp=_nvL.wrap.AbsolutePosition local ws=_nvL.wrap.AbsoluteSize if wp.X<vp.X*0.45 then minX=math.max(8,wp.X+ws.X+12)end end
+local fixX=math.max(0,minX-p.X)-math.max(0,p.X+sz.X-(vp.X-8))local fixY=math.max(0,
+topMin-p.Y)-math.max(0,p.Y+sz.Y-(vp.Y-8))c:SetAttribute('DragDX',(c:
 GetAttribute('DragDX')or 0)+fixX/sc)c:SetAttribute('DragDY',(c:GetAttribute(
 'DragDY')or 0)+fixY/sc)tween(c,TweenInfo.new(0.42,Enum.EasingStyle.Back,Enum.
 EasingDirection.Out),{Position=pill.restOf(c)})pill.shadowTo(c,0.45,TweenInfo.
 new(0.3))task.delay(0.4,function()c.ZIndex=h.z end)remember(c)if pill.paintReset
-then pill.paintReset()end end)pill.deckIsCustom=function(idx)for _,c in pill.
+then pill.paintReset()end end)pill.clampCardToViewport=function(c)if not(c and c.Parent)or c:GetAttribute('Bare')then return end local s=pill.cornerScale or 1 if s<=0 then s=1 end local vp,leftPx,rightPx,topPx,bottomPx=pill.getBounds()local right=(c:GetAttribute('RestXS')or 0)==1 local bottom=(c:GetAttribute('RestYS')or 0)==1 local sw,sh=kit.shownSize(c)local visW,visH=sw*s,sh*s local rx=(c:GetAttribute('RestX')or 0)+(c:GetAttribute('DragDX')or 0)local ry=(c:GetAttribute('RestY')or 0)+(c:GetAttribute('DragDY')or 0)local x0=right and(vp.X-rightPx+rx*s-visW)or(leftPx+rx*s)local y0=bottom and(vp.Y-bottomPx+ry*s-visH)or(topPx+ry*s)local minX,maxX=leftPx,math.max(leftPx,vp.X-rightPx-visW)local minY,maxY=topPx,math.max(topPx,vp.Y-bottomPx-visH)local nx=math.clamp(x0,minX,maxX)local ny=math.clamp(y0,minY,maxY)if math.abs(nx-x0)>0.5 or math.abs(ny-y0)>0.5 then c:SetAttribute('DragDX',(c:GetAttribute('DragDX')or 0)+(nx-x0)/s)c:SetAttribute('DragDY',(c:GetAttribute('DragDY')or 0)+(ny-y0)/s)if c.Visible then c.Position=pill.restOf(c)end end end pill.clampDeck=function(idx)if type(idx)~='number'then return end for _,c in(pill.decks and pill.decks[idx])or{}do pill.clampCardToViewport(c)end end pill.deckIsCustom=function(idx)for _,c in pill.
 decks[idx]or{}do local bw,bh=c:GetAttribute('BaseW'),c:GetAttribute('BaseH')
 local resized=bw and(math.abs((c:GetAttribute('RestW')or bw)-bw)>0.5 or math.
 abs((c:GetAttribute('RestH')or bh)-bh)>0.5)resized=resized or(c:GetAttribute(
@@ -1925,14 +2110,14 @@ true end end end return false end do local tl=corners.tl.frame local island=
 createInstance('Frame',{Parent=tl,Name='ResetLayout',ZIndex=60,
 BackgroundTransparency=1,BorderSizePixel=0,AnchorPoint=Vector2.new(0,0),Size=
 UDim2.fromOffset(140,36),Position=UDim2.fromOffset(0,92),Visible=false})island:
-SetAttribute('NvFade',true)_G._nv_glass(island,18,true)local btn=createInstance(
+SetAttribute('NvFade',true)_G._nv_glass(island,12,true)local btn=createInstance(
 'TextButton',{Parent=island,Text='',AutoButtonColor=false,BackgroundTransparency
 =1,Size=UDim2.fromScale(1,1),ZIndex=61})kit.icon(island,'reset',16,14,10,C.TEXT)
 .ZIndex=62 kit.text(island,'Reset layout',Enum.Font.GothamBold,13,C.TEXT,38,0,96
 ,36).ZIndex=62 local hoverLift=createInstance('Frame',{Parent=island,Size=UDim2.
 fromScale(1,1),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=1,
 BorderSizePixel=0,ZIndex=59})createInstance('UICorner',{Parent=hoverLift,
-CornerRadius=UDim.new(0,18)})local shown=false pill.paintReset=function()local
+CornerRadius=UDim.new(0,6)})local shown=false pill.paintReset=function()local
 want=pill.expanded and _nvL.wrap and _nvL.wrap.Visible and type(pill.deckMode)==
 'number'and pill.deckIsCustom and pill.deckIsCustom(pill.deckMode)or false local
 x=pill.deckMode==1 and 128 or 0 if want==shown then if shown and island.Position
@@ -1949,31 +2134,23 @@ BackgroundTransparency=0.93})end)btn.MouseLeave:Connect(function()tween(
 hoverLift,TweenInfo.new(0.15),{BackgroundTransparency=1})end)if _G._nv_pressable
 then pcall(_G._nv_pressable,btn,0.95)end btn.Activated:Connect(function()if
 type(pill.deckMode)=='number'and pill.resetDeck then pill.resetDeck(pill.
-deckMode)end end)end function kit.header(c,title,iconName)kit.text(c,title,Enum.
-Font.GothamBold,14,C.TEXT,18,16,c.Size.X.Offset-70,18)if iconName then kit.icon(
-c,iconName,18,c.Size.X.Offset-36,16)end end function kit.title(deck,title,
-subtitle)local g=kit.card(deck,'Title','tl',0,0,760,72,true)local t=kit.text(g,
-title,Enum.Font.GothamBlack,30,C.TEXT,0,0,760,36)local s=kit.text(g,subtitle or
-'',Enum.Font.GothamMedium,13,C.SUB,1,40,760,18)kit.inks[#kit.inks+1]=
-createInstance('UIGradient',{Parent=t,Rotation=90,Enabled=false})task.defer(kit.
-paintInk)return t,s end kit.inks={}function kit.paintInk()local look=_G.
+deckMode)end end)end function kit.header(c,title,iconName)if _G._scars then _G._scars.makeMark(c,{size=12,position=UDim2.fromOffset(18,19),zIndex=22}) kit.text(c,title,Enum.Font.GothamBold,14,C.TEXT,36,16,c.Size.X.Offset-88,18) else kit.text(c,title,Enum.Font.GothamBold,14,C.TEXT,18,16,c.Size.X.Offset-70,18) end if iconName then kit.icon(c,iconName,18,c.Size.X.Offset-36,16)end end function kit.title(deck,title,subtitle)local g=kit.card(deck,'Title','tl',0,0,760,72,true)if _G._scars then _G._scars.makeMark(g,{size=22,position=UDim2.fromOffset(0,7),zIndex=22})end local tx= _G._scars and 30 or 0 local t=kit.text(g,title,Enum.Font.GothamBlack,30,C.TEXT,tx,0,760-tx,36)local s=kit.text(g,subtitle or'',Enum.Font.GothamMedium,13,C.SUB,tx+1,40,760-tx,18)kit.inks[#kit.inks+1]=createInstance('UIGradient',{Parent=t,Rotation=90,Enabled=false})task.defer(kit.paintInk)return t,s end kit.inks={}function kit.paintInk()local look=_G.
 _nv_themeLook for _,ink in kit.inks do if look and look.ink then ink.Color=look.
 ink end ink.Enabled=look~=nil and look.ink~=nil and not ink.Parent:
 FindFirstChild('LiveGradient')end end function kit.softButton(parent,x,y,w,h,
 onClick,tint,radius,noPress)local b=createInstance('TextButton',{Parent=parent,
 Text='',AutoButtonColor=false,BackgroundTransparency=0,BorderSizePixel=0,
 Position=UDim2.fromOffset(x,y),Size=UDim2.fromOffset(w,h),ZIndex=20})radius=
-radius or math.min(math.floor(h/2),18)createInstance('UICorner',{Parent=b,
-CornerRadius=UDim.new(0,radius)})local g if tint then b.BackgroundColor3=tint
+radius or math.min(math.floor(h/2),10)createInstance('UICorner',{Parent=b,
+CornerRadius=UDim.new(0,_G._nv_sq(radius))})local g if tint then b.BackgroundColor3=tint
 else b.BackgroundColor3=Color3.new(1,1,1)g=createInstance('UIGradient',{Parent=b
-,Rotation=90,Color=ColorSequence.new(Color3.fromRGB(46,46,49),Color3.fromRGB(32,
-32,35))})end local rim=createInstance('UIStroke',{Parent=b,ApplyStrokeMode=Enum.
-ApplyStrokeMode.Border,Color=Color3.new(1,1,1),Thickness=1})if g and _G._nv_tone
+,Rotation=90,Color=ColorSequence.new(Color3.fromRGB(46,48,53),Color3.fromRGB(37,38,42))})end local rim=createInstance('UIStroke',{Parent=b,ApplyStrokeMode=Enum.
+ApplyStrokeMode.Border,Color=Color3.fromRGB(58,60,66),Thickness=1})if g and _G._nv_tone
 then pcall(_G._nv_tone,g,rim)end pcall(function()rim.BorderStrokePosition=Enum.
 BorderStrokePosition.Inner end)local rimLight=createInstance('UIGradient',{
 Parent=rim,Rotation=90,Transparency=NumberSequence.new({NumberSequenceKeypoint.
-new(0,0.86),NumberSequenceKeypoint.new(0.4,0.96),NumberSequenceKeypoint.new(1,
-0.97)})})local lift=createInstance('Frame',{Parent=b,Name='Lift',Size=UDim2.
+new(0,0.28),NumberSequenceKeypoint.new(0.4,0.5),NumberSequenceKeypoint.new(1,
+0.42)})})local lift=createInstance('Frame',{Parent=b,Name='Lift',Size=UDim2.
 fromScale(1,1),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=1,
 BorderSizePixel=0,ZIndex=21})createInstance('UICorner',{Parent=lift,CornerRadius
 =UDim.new(0,radius)})local fill=tint or Color3.fromRGB(46,46,49)local peak=math.
@@ -2657,10 +2834,10 @@ stroke.Transparency='Ring',Enum.ApplyStrokeMode.Border,1.5,Color3.new(1,1,1),1
 stroke:SetAttribute('NvFxSkip',true)pcall(function()stroke.BorderStrokePosition=
 Enum.BorderStrokePosition.Inner end)stroke.Parent=ring local sweep=Instance.new(
 'UIGradient')sweep.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.
-fromRGB(255,150,90)),ColorSequenceKeypoint.new(0.25,Color3.fromRGB(255,90,160)),
+fromRGB(255,255,255)),ColorSequenceKeypoint.new(0.25,Color3.fromRGB(255,90,160)),
 ColorSequenceKeypoint.new(0.5,Color3.fromRGB(170,100,255)),ColorSequenceKeypoint
-.new(0.75,Color3.fromRGB(90,160,255)),ColorSequenceKeypoint.new(1,Color3.
-fromRGB(255,150,90))})sweep.Parent=stroke ring.Parent=root end local stroke=ring
+.new(0.75,Color3.fromRGB(255,255,255)),ColorSequenceKeypoint.new(1,Color3.
+fromRGB(255,255,255))})sweep.Parent=stroke ring.Parent=root end local stroke=ring
 :FindFirstChild('Ring')local sweep=stroke and stroke:FindFirstChildOfClass(
 'UIGradient')if not sweep or A.spin then return end A.spin=game:GetService(
 'RunService').RenderStepped:Connect(function(dt)local on=card.alive and card.
@@ -2918,17 +3095,27 @@ local function __modImpl()return function(env)local C=env.C local _nvL=env._nvL
 local createInstance=env.createInstance local pill=env.pill local players=env.
 players local wrapSg=env.wrapSg local kit,lp=pill.kit,players.LocalPlayer local
 SUBTLE=kit.SUBTLE local deck={}pill.decks[1]=deck local hello,daySub=kit.title(
-deck,'Welcome back, '..lp.DisplayName,'')_G._nv_micro.gradientText(hello)
-local function dayLine()local h=tonumber(os.date('%H'))or 12 if h>=5 and h<7
-then return"It's sunrise, the day is just getting started"end if h<5 then return
-"It's the middle of the night, night owl"end if h<11 then return
-'Good morning, have a good one'end if h<14 then return
-"It's midday, sun's at the top"end if h<17 then return
-"Good afternoon, hope it's going well"end if h<19 then return"It's golden hour"
-end if h<21 then return"It's sunset, wind down a little"end return
-'Good evening, the night is yours'end daySub.Text=dayLine()task.spawn(function()
-while daySub.Parent do task.wait(30)local line=dayLine()if daySub.Text~=line
-then daySub.Text=line end end end)local clock=kit.card(deck,'Clock','tr',0,0,158
+deck,'S C A R S','')hello.Font=Enum.Font.Gotham hello.TextSize=24 hello.Position=
+UDim2.fromOffset(36,4)hello.Size=UDim2.fromOffset(720,28)hello.TextColor3=
+Color3.fromRGB(255,255,255)daySub.Position=UDim2.fromOffset(37,34)daySub.Size=
+UDim2.fromOffset(720,18)daySub.TextSize=13 daySub.TextColor3=Color3.fromRGB(209,211,214)pcall(function()daySub.FontFace=Font.new(
+'rbxasset://fonts/families/GothamSSm.json',Enum.FontWeight.Medium,Enum.FontStyle.
+Italic)end)if _G._scars then local oldMark=hello.Parent:FindFirstChild(
+'ScarsMark')if oldMark then oldMark:Destroy()end local slash=createInstance(
+'Frame',{Parent=hello.Parent,Name='ScarsHeroSlash',AnchorPoint=Vector2.new(0.5,
+0.5),Position=UDim2.fromOffset(14,28),Size=UDim2.fromOffset(2,44),Rotation=0,
+BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=0.08,
+BorderSizePixel=0,ZIndex=22})slash:SetAttribute('NvNoTone',true)createInstance(
+'UICorner',{Parent=slash,CornerRadius=UDim.new(1,0)})createInstance('UIGradient',
+{Parent=slash,Rotation=90,Transparency=NumberSequence.new({
+NumberSequenceKeypoint.new(0,0.65),NumberSequenceKeypoint.new(0.3,0.05),
+NumberSequenceKeypoint.new(0.5,0),NumberSequenceKeypoint.new(0.7,0.05),
+NumberSequenceKeypoint.new(1,0.65)})})local core=createInstance('Frame',{Parent=
+slash,Name='Core',AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,
+0.5),Size=UDim2.fromOffset(3,16),BackgroundColor3=Color3.fromRGB(232,234,237),
+BackgroundTransparency=0.04,BorderSizePixel=0,ZIndex=23})core:SetAttribute(
+'NvNoTone',true)createInstance('UICorner',{Parent=core,CornerRadius=UDim.new(1,0
+)})_G._scars.bindTagline(daySub)end local clock=kit.card(deck,'Clock','tr',0,0,158
 ,44)kit.icon(clock,'clock',16,16,14)local clockText=kit.text(clock,'',Enum.Font.
 GothamBold,15,C.TEXT,42,0,50,44)local dateText=kit.text(clock,'',Enum.Font.
 GothamMedium,13,SUBTLE,94,0,56,44)task.spawn(function()while clock.Parent do
@@ -2939,37 +3126,31 @@ execName=name end end)local textService=game:GetService('TextService')local
 execW=math.min(textService:GetTextSize(execName,13,Enum.Font.GothamBold,Vector2.
 new(400,44)).X,160)+58 local exec=kit.card(deck,'Executor','tr',158+10,0,execW,
 44)kit.icon(exec,'shield',16,16,14)kit.text(exec,execName,Enum.Font.GothamBold,
-13,C.TEXT,40,0,execW-54,44)local cmdW,cmdH=260,118 local cmdCard=kit.card(deck,
-'QuickCommands','bl',244,360+14,cmdW,cmdH)cmdCard:SetAttribute('LayoutRev',1)kit
+13,C.TEXT,40,0,execW-54,44)local cmdW,cmdH=296,118 local cmdCard=kit.card(deck,
+'QuickCommands','br',0,0,cmdW,cmdH)cmdCard:SetAttribute('LayoutRev',1)kit
 .text(cmdCard,'Quick Commands',Enum.Font.GothamBold,13,C.TEXT,16,12,190,16)kit.
 icon(cmdCard,'flash',14,cmdW-30,13,SUBTLE)local cmdPad,cmdGap,cmdTileH=14,10,70
 local cmdTileW=math.floor((cmdW-cmdPad*2-cmdGap)/2)local cmdTiles={{label=
-'Bypasser',bg=Color3.fromRGB(52,30,12),tint=Color3.fromRGB(255,156,64),mic=true,
-run=function()kit.run('vcbypasser')end},{label='Chatedit',bg=Color3.fromRGB(52,
-18,22),tint=Color3.fromRGB(255,96,102),icon='code',run=function()kit.run(
+'Bypasser',bg=Color3.fromRGB(37,38,42),tint=Color3.fromRGB(209,211,214),mic=true,
+run=function()kit.run('vcbypasser')end},{label='Chatedit',bg=Color3.fromRGB(37,38,42),tint=Color3.fromRGB(209,211,214),icon='code',run=function()kit.run(
 'chatedit')end}}for n,t in cmdTiles do local b=kit.softButton(cmdCard,cmdPad+(n-
-1)*(cmdTileW+cmdGap),36,cmdTileW,cmdTileH,t.run,t.bg,16)local iconSize=t.mic and
-34 or 22 local icon if t.mic then icon=createInstance('ImageLabel',{Parent=b,
-BackgroundTransparency=1,Image=
-'rbxasset://textures/ui/VoiceChat/MicLight/Unmuted0.png',ImageColor3=Color3.new(
-1,1,1),ScaleType=Enum.ScaleType.Fit})else icon=kit.icon(b,t.icon,iconSize,0,0,t.
-tint)end icon.AnchorPoint=Vector2.new(0.5,0.5)icon.Position=UDim2.new(0.5,0,0,24
+1)*(cmdTileW+cmdGap),36,cmdTileW,cmdTileH,t.run,t.bg,14)local iconSize=t.mic and
+34 or 22 local icon icon=kit.icon(b,t.mic and'mic'or t.icon,iconSize,0,0,t.tint) icon.AnchorPoint=Vector2.new(0.5,0.5)icon.Position=UDim2.new(0.5,0,0,24
 )icon.Size=UDim2.fromOffset(iconSize,iconSize)icon.ZIndex=22 icon:SetAttribute(
 'NoFlex',true)kit.text(b,t.label,Enum.Font.GothamBold,12,C.TEXT,0,cmdTileH-8-14,
 cmdTileW,14,Enum.TextXAlignment.Center).ZIndex=22 end local profile=kit.card(
-deck,'Profile','bl',0,0,230,360)local banner=createInstance('Frame',{Parent=
+deck,'Profile','bl',0,0,230,350)local banner=createInstance('Frame',{Parent=
 profile,Name='Banner',Size=UDim2.fromOffset(230,110),BorderSizePixel=0,ZIndex=3,
 BackgroundColor3=Color3.new(1,1,1)})local bannerFade=createInstance('UIGradient'
 ,{Parent=banner,Rotation=90,Color=ColorSequence.new(Color3.fromRGB(46,46,50),
-Color3.fromRGB(16,16,18)),Transparency=NumberSequence.new(0,1)})bannerFade:
+Color3.fromRGB(11,12,14)),Transparency=NumberSequence.new(0,1)})bannerFade:
 SetAttribute('NvTintFull',true)if _G._nv_glassParts then _G._nv_glassParts[
 bannerFade]=false if _G._nv_paintGlass then _G._nv_paintGlass(bannerFade,false)
 end end local face=createInstance('ImageLabel',{Parent=profile,Position=UDim2.
 fromOffset(18,70),Size=UDim2.fromOffset(76,76),BackgroundColor3=Color3.fromRGB(
 40,40,44),BorderSizePixel=0,ZIndex=21})_G._nv_setThumb(face,lp.UserId,
 'AvatarHeadShot',150)createInstance('UICorner',{Parent=face,CornerRadius=UDim.
-new(1,0)})local faceRing=createInstance('UIStroke',{Parent=face,Color=Color3.
-fromRGB(12,12,14),Thickness=4})local function ringLayer(size,z,see)local f=
+new(1,0)})local faceRing=createInstance('UIStroke',{Parent=face,Color=Color3.fromRGB(11,12,14),Thickness=4})local function ringLayer(size,z,see)local f=
 createInstance('Frame',{Parent=profile,AnchorPoint=Vector2.new(0.5,0.5),Position
 =UDim2.fromOffset(18+38,70+38),Size=UDim2.fromOffset(size,size),BackgroundColor3
 =Color3.new(1,1,1),BackgroundTransparency=see,BorderSizePixel=0,Visible=false,
@@ -2998,36 +3179,35 @@ local rule=createInstance('Frame',{Parent=profile,Position=UDim2.fromOffset(18,
 'Joined Roblox in %B %Y',os.time()-ageDays*86400),Enum.Font.GothamMedium,11,
 SUBTLE,18,304,194,14)kit.text(profile,'Account '..(ageDays>=365 and(math.floor(
 ageDays/365)..' years')or(ageDays..' days'))..' old',Enum.Font.GothamMedium,11,
-SUBTLE,18,324,194,14)local quick=kit.card(deck,'Quick','bl',244,0,260,173)kit.
-text(quick,'Quick actions',Enum.Font.GothamBold,14,C.TEXT,18,16,200,18)kit.icon(
-quick,'flash',16,260-18-16,17,SUBTLE)local tiles={{'Cmds','apps',Color3.fromRGB(
-13,40,51),Color3.fromRGB(64,186,255),function()_nvL.setActiveTab(2,true)end},{
-'Scripts','code',Color3.fromRGB(38,28,62),Color3.fromRGB(168,120,255),function()
-_nvL.setActiveTab(5,true)end},{'Discord','discord',Color3.fromRGB(14,46,40),
-Color3.fromRGB(56,224,186),function()pcall(function()(setclipboard or
+SUBTLE,18,324,194,14)local quick=kit.card(deck,'Quick','bl',244,162,286,126)kit.
+text(quick,'Quick actions',Enum.Font.GothamBold,14,C.TEXT,18,14,200,18)kit.icon(
+quick,'flash',16,286-18-16,15,SUBTLE)local tiles={{'Cmds','apps',Color3.fromRGB(37,38,42),Color3.fromRGB(209,211,214),function()_nvL.setActiveTab(2,true)end},{
+'Scripts','code',Color3.fromRGB(37,38,42),Color3.fromRGB(209,211,214),function()
+_nvL.setActiveTab(5,true)end},{'Discord','discord',Color3.fromRGB(37,38,42),
+Color3.fromRGB(209,211,214),function()pcall(function()(setclipboard or
 toclipboard)('https://discord.gg/prismsoftworks')end)if _nvL.notify then _nvL.
 notify('Discord','Invite link copied',4)end end}}for n,t in tiles do local b=kit
-.softButton(quick,18+(n-1)*78,46,68,109,t[5],t[3],18)kit.icon(b,t[2],20,12,14,t[
-4]).ZIndex=22 kit.text(b,t[1],Enum.Font.GothamBold,13,C.TEXT,12,109-14-16,52,16)
-.ZIndex=22 end local music=kit.card(deck,'NowPlaying','bl',244,187,260,173)kit.
-text(music,'Now playing',Enum.Font.GothamBold,14,C.TEXT,18,16,200,18)kit.icon(
-music,'note',16,260-18-16,17,SUBTLE)local cover=createInstance('ImageLabel',{
-Parent=music,Position=UDim2.fromOffset(18,46),Size=UDim2.fromOffset(56,56),
+.softButton(quick,18+(n-1)*86,44,78,66,t[5],t[3],14)kit.icon(b,t[2],18,12,10,t[
+4]).ZIndex=22 kit.text(b,t[1],Enum.Font.GothamBold,12,C.TEXT,12,66-10-15,58,15)
+.ZIndex=22 end local music=kit.card(deck,'NowPlaying','bl',244,0,286,148)kit.
+text(music,'Now playing',Enum.Font.GothamBold,14,C.TEXT,18,14,200,18)kit.icon(
+music,'note',16,286-18-16,15,SUBTLE)local cover=createInstance('ImageLabel',{
+Parent=music,Position=UDim2.fromOffset(18,42),Size=UDim2.fromOffset(48,48),
 ScaleType=Enum.ScaleType.Crop,BackgroundColor3=Color3.fromRGB(40,40,44),
 BorderSizePixel=0,ZIndex=20})createInstance('UICorner',{Parent=cover,
-CornerRadius=UDim.new(0,12)})local coverMark=kit.icon(cover,'note',22,17,17,
-SUBTLE)local songTitle=kit.text(music,'Nothing playing',Enum.Font.GothamBold,14,
-C.TEXT,86,54,156,18)local songArtist=kit.text(music,
-'Pick a song from your library',Enum.Font.GothamMedium,12,SUBTLE,86,73,156,16)
+CornerRadius=UDim.new(0,6)})local coverMark=kit.icon(cover,'note',20,14,14,
+SUBTLE)local songTitle=kit.text(music,'Nothing playing',Enum.Font.GothamBold,13,
+C.TEXT,78,46,204,18)local songArtist=kit.text(music,
+'Pick a song from your library',Enum.Font.GothamMedium,11,SUBTLE,78,65,204,16)
 local playIcon local controls={}for n,spec in{{'previous',function()if _G.
 _nv_mp3Prev then pcall(_G._nv_mp3Prev)end end},{'play',function()if _G.
 _nv_mp3Toggle and(tonumber(_G._nv_mp3NowIndex)or 0)>0 then pcall(_G.
 _nv_mp3Toggle)else _nvL.setActiveTab(4,true)end end},{'next',function()if _G.
 _nv_mp3Next then pcall(_G._nv_mp3Next)end end}}do local main=n==2 local size=
-main and 40 or 34 local x=({64,110,162})[n]local b=kit.softButton(music,x,173-18
--20-size/2,size,size,spec[2],main and Color3.fromRGB(242,242,244)or nil,size/2)
+main and 34 or 30 local x=({84,133,186})[n]local b=kit.softButton(music,x,148-14
+-16-size/2,size,size,spec[2],main and Color3.fromRGB(255,255,255)or nil,size/2)
 local isz=main and 16 or 14 local i=kit.icon(b,spec[1],isz,(size-isz)/2,(size-
-isz)/2,main and Color3.fromRGB(18,18,20)or C.TEXT)i.ZIndex=22 if main then
+isz)/2,main and Color3.fromRGB(23,24,27)or C.TEXT)i.ZIndex=22 if main then
 playIcon=i end controls[n]=b end local function splitName(name)name=tostring(
 name or''):gsub('%.%w+$','')local artist,song=name:match('^(.-)%s+%-%s+(.+)$')if
 artist and artist~=''then return song,artist end return name,''end
@@ -3040,57 +3220,54 @@ if ok and type(out)=='string'and out~=''then art=out end end cover.Image=art or
 ''coverMark.Visible=art==nil else songTitle.Text='Nothing playing'songArtist.
 Text='Pick a song from your library'cover.Image=''coverMark.Visible=true end _G.
 _nv_lazyFluent(playIcon,playing and'pause'or'play')controls[1].Visible=name~=nil
-controls[3].Visible=name~=nil end local gameCard=kit.card(deck,'Game','br',314,0
-,230,360)local shot=createInstance('ImageLabel',{Parent=gameCard,Name=
-'Thumbnail',Position=UDim2.fromScale(0,0),Size=UDim2.fromScale(1,128/360),
+controls[3].Visible=name~=nil end local gameCard=kit.card(deck,'Game','tr',0,214,296,168)local shot=createInstance('ImageLabel',{Parent=gameCard,Name=
+'Thumbnail',Position=UDim2.fromScale(0,0),Size=UDim2.fromScale(1,76/176),
 BorderSizePixel=0,ZIndex=3,BackgroundColor3=Color3.fromRGB(30,30,33),ScaleType=
 Enum.ScaleType.Crop,Image='rbxthumb://type=Asset&id='..game.PlaceId..
 '&w=768&h=432'})shot:SetAttribute('NoFlex',true)local shotFade=createInstance(
 'UIGradient',{Parent=shot,Rotation=90,Transparency=NumberSequence.new({
 NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(0.6,0.15),
 NumberSequenceKeypoint.new(1,1)})})local gameIcon=createInstance('ImageLabel',{
-Parent=gameCard,Position=UDim2.fromScale(18/230,96/360),Size=UDim2.fromOffset(52
-,52),ZIndex=21,BackgroundColor3=Color3.fromRGB(40,40,44),BorderSizePixel=0,Image
+Parent=gameCard,Position=UDim2.fromOffset(16,46),Size=UDim2.fromOffset(44
+,44),ZIndex=21,BackgroundColor3=Color3.fromRGB(40,40,44),BorderSizePixel=0,Image
 ='rbxthumb://type=GameIcon&id='..game.GameId..'&w=150&h=150'})createInstance(
-'UICorner',{Parent=gameIcon,CornerRadius=UDim.new(0,14)})local iconRing=
-createInstance('UIStroke',{Parent=gameIcon,Color=Color3.fromRGB(12,12,14),
+'UICorner',{Parent=gameIcon,CornerRadius=UDim.new(0,6)})local iconRing=
+createInstance('UIStroke',{Parent=gameIcon,Color=Color3.fromRGB(11,12,14),
 Thickness=3})local gameName=kit.text(gameCard,'This game',Enum.Font.GothamBold,
-16,C.TEXT,18,158,194,20)local gameBy=kit.text(gameCard,'',Enum.Font.GothamMedium
-,12,SUBTLE,18,180,194,16)gameName.Position=UDim2.fromScale(18/230,158/360)gameBy
-.Position=UDim2.fromScale(18/230,180/360)task.spawn(function()local ok,info=
+14,C.TEXT,70,50,210,18)local gameBy=kit.text(gameCard,'',Enum.Font.GothamMedium
+,11,SUBTLE,70,70,210,15)task.spawn(function()local ok,info=
 pcall(function()return game:GetService('MarketplaceService'):GetProductInfo(game
 .PlaceId)end)if ok and type(info)=='table'then gameName.Text=tostring(info.Name
 or'This game')local creator=type(info.Creator)=='table'and info.Creator.Name
 gameBy.Text=creator and('By '..tostring(creator))or''end end)local function
-copyButton(label,iconName,x,w,value)local b=kit.softButton(gameCard,x,252,w,32,
+copyButton(label,iconName,x,w,value)local b=kit.softButton(gameCard,x,130,w,30,
 function()pcall(function()(setclipboard or toclipboard)(value())end)if _nvL.
-notify then _nvL.notify(label,'Copied',3)end end)b.Position=UDim2.fromScale(x/
-230,252/360)kit.icon(b,iconName,14,12,9,C.TEXT).ZIndex=22 kit.text(b,label,Enum.
-Font.GothamBold,12,C.TEXT,32,0,w-38,32).ZIndex=22 end local placeLine=kit.text(
-gameCard,'Place '..game.PlaceId,Enum.Font.GothamMedium,12,C.SUB,18,214,194,16)
-placeLine.Position=UDim2.fromScale(18/230,214/360)copyButton('Copy link','link',
-18,94,function()return'https://www.roblox.com/games/'..game.PlaceId end)
-copyButton('Job ID','copy',118,94,function()return game.JobId end)local server=
-kit.card(deck,'Server','br',0,187,300,173)kit.header(server,'This server',
+notify then _nvL.notify(label,'Copied',3)end end)kit.icon(b,iconName,14,12,8,C.TEXT).ZIndex=22 kit.text(b,label,Enum.
+Font.GothamBold,12,C.TEXT,32,0,w-38,30).ZIndex=22 end local placeLine=kit.text(
+gameCard,'Place '..game.PlaceId,Enum.Font.GothamMedium,11,SUBTLE,16,102,264,16)
+copyButton('Copy link','link',
+16,126,function()return'https://www.roblox.com/games/'..game.PlaceId end)
+copyButton('Job ID','copy',154,126,function()return game.JobId end)local server=
+kit.card(deck,'Server','tr',0,54,296,148)kit.header(server,'This server',
 'server')local sv={}for n,key in{'Players','Ping','Uptime'}do local x=18+(n-1)*
-94 sv[key]=kit.text(server,'',Enum.Font.GothamBold,20,C.TEXT,x,44,90,24)kit.
-text(server,key,Enum.Font.GothamMedium,11,SUBTLE,x,68,90,14)end local function
-chip(parent,label,iconName,x,w,onClick)local b=kit.softButton(parent,x,97,w,30,
+92 sv[key]=kit.text(server,'',Enum.Font.GothamBold,18,C.TEXT,x,42,88,22)kit.
+text(server,key,Enum.Font.GothamMedium,11,SUBTLE,x,64,88,14)end local function
+chip(parent,label,iconName,x,w,onClick)local b=kit.softButton(parent,x,96,w,30,
 onClick)kit.icon(b,iconName,14,12,8,C.TEXT).ZIndex=22 kit.text(b,label,Enum.Font
 .GothamBold,12,C.TEXT,32,0,w-38,30).ZIndex=22 end chip(server,'Rejoin','rejoin',
-18,124,function()kit.run('rejoin')end)chip(server,'Server hop','hop',150,132,
-function()kit.run('serverhop')end)local friends=kit.card(deck,'Friends','br',0,0
-,300,173)kit.text(friends,'Friends online',Enum.Font.GothamBold,14,C.TEXT,18,16,
-200,18)local friendCount=kit.text(friends,'',Enum.Font.GothamBold,14,SUBTLE,200,
-16,82,18,Enum.TextXAlignment.Right)local faces={}for n=1,6 do local f=
+18,124,function()kit.run('rejoin')end)chip(server,'Server hop','hop',154,124,
+function()kit.run('serverhop')end)local friends=kit.card(deck,'Friends','tr',0,394
+,296,116)kit.text(friends,'Friends online',Enum.Font.GothamBold,14,C.TEXT,18,14,
+200,18)local friendCount=kit.text(friends,'',Enum.Font.GothamBold,14,SUBTLE,196,
+14,82,18,Enum.TextXAlignment.Right)local faces={}for n=1,6 do local f=
 createInstance('ImageLabel',{Parent=friends,Position=UDim2.fromOffset(18+(n-1)*
-27,48),Size=UDim2.fromOffset(36,36),BackgroundColor3=Color3.fromRGB(40,40,44),
+27,42),Size=UDim2.fromOffset(34,34),BackgroundColor3=Color3.fromRGB(40,40,44),
 BorderSizePixel=0,ZIndex=20+(7-n),Visible=false})createInstance('UICorner',{
 Parent=f,CornerRadius=UDim.new(1,0)})local ring=createInstance('UIStroke',{
 Parent=f,Color=Color3.fromRGB(14,14,16),Thickness=3})faces[n]=f end local more=
-kit.text(friends,'',Enum.Font.GothamBold,12,SUBTLE,0,48,70,36)local friendLine=
+kit.text(friends,'',Enum.Font.GothamBold,12,SUBTLE,0,42,70,34)local friendLine=
 kit.text(friends,'Looking for your friends',Enum.Font.GothamMedium,12,C.SUB,18,
-104,264,16)local function uptime(sec)sec=math.floor(sec or 0)if sec>=3600 then
+90,260,16)local function uptime(sec)sec=math.floor(sec or 0)if sec>=3600 then
 return string.format('%dh %dm',sec//3600,(sec%3600)//60)end return string.
 format('%dm',math.max(1,sec//60))end local function ping()local ok,v=pcall(
 function()return game:GetService('Stats').Network.ServerStatsItem['Data Ping']:
@@ -3125,14 +3302,12 @@ __modImpl()return function(env)local C=env.C local _nvL=env._nvL local
 createInstance=env.createInstance local pill=env.pill local players=env.players
 local runService=env.runService local tween=env.tween local userInputService=env
 .userInputService local wrapSg=env.wrapSg local WG={}WG.MAX=8 WG.MAX_PIECES=8 WG
-.PIECES={heading={name='Heading',icon='doclist',tint=Color3.fromRGB(24,38,62),
-ink=Color3.fromRGB(96,165,250)},text={name='Text',icon='doclist',tint=Color3.
-fromRGB(20,48,48),ink=Color3.fromRGB(94,214,196)},image={name='Image',icon=
-'image',tint=Color3.fromRGB(42,30,66),ink=Color3.fromRGB(167,139,250)},buttons={
-name='Buttons',icon='flash',tint=Color3.fromRGB(58,38,20),ink=Color3.fromRGB(251
-,146,60)},stat={name='Stat',icon='pulse',tint=Color3.fromRGB(20,50,34),ink=
-Color3.fromRGB(74,222,128)},divider={name='Divider',icon='subtract',tint=Color3.
-fromRGB(36,36,39),ink=Color3.fromRGB(180,180,186)}}WG.TEMPLATES={{name='Stats',
+.PIECES={heading={name='Heading',icon='doclist',tint=Color3.fromRGB(37,38,42),
+ink=Color3.fromRGB(255,255,255)},text={name='Text',icon='doclist',tint=Color3.
+fromRGB(37,38,42),ink=Color3.fromRGB(255,255,255)},image={name='Image',icon=
+'image',tint=Color3.fromRGB(37,38,42),ink=Color3.fromRGB(255,255,255)},buttons={
+name='Buttons',icon='flash',tint=Color3.fromRGB(37,38,42),ink=Color3.fromRGB(255,255,255)},stat={name='Stat',icon='pulse',tint=Color3.fromRGB(37,38,42),ink=
+Color3.fromRGB(255,255,255)},divider={name='Divider',icon='subtract',tint=Color3.fromRGB(37,38,42),ink=Color3.fromRGB(180,180,186)}}WG.TEMPLATES={{name='Stats',
 icon='pulse',pieces={{type='stat',stat='fps'},{type='stat',stat='ping'},{type=
 'stat',stat='players'}}},{name='Session',icon='clock',pieces={{type='heading',
 text='Session'},{type='stat',stat='session'},{type='stat',stat='position'}}},{
@@ -3359,7 +3534,7 @@ memoOnly)local pic=createInstance('ImageLabel',{Parent=parent,Name='Picture',
 BackgroundColor3=Color3.fromRGB(30,30,33),BorderSizePixel=0,Size=UDim2.
 fromScale(1,1),ScaleType=Enum.ScaleType.Crop,Image='',ZIndex=4})pic:
 SetAttribute('NvNoTone',true)if radius then createInstance('UICorner',{Parent=
-pic,CornerRadius=UDim.new(0,radius)})end local mark=kit.icon(parent,'image',22,0
+pic,CornerRadius=UDim.new(0,_G._nv_sq(radius))})end local mark=kit.icon(parent,'image',22,0
 ,0,SUBTLE)mark.AnchorPoint=Vector2.new(0.5,0.5)mark.Position=UDim2.fromScale(0.5
 ,0.5)mark.ZIndex=5 if memoOnly then local hit=resolved[src]if hit then pic.Image
 =hit.asset mark.Visible=false end elseif src~=''then resolveCached(src,function(
@@ -3429,7 +3604,7 @@ spec,stats=out.stats,icons=out.icons}if homeFps then kit.rebase(card,230,out.h)
 elseif out.w~=w or out.h~=h then kit.rebase(card,out.w,out.h)end local handle=
 card:FindFirstChild('DragHandle')if handle then handle.MouseButton2Click:
 Connect(function()if panel.open then panel.open('edit',spec.id)end end)end if
-pill.deckPrepared(1)then pill.prepareCard(card)end if pill.deckMode==1 then card
+pill.deckPrepared(1)then pill.prepareCard(card)end if pill.clampCardToViewport then pill.clampCardToViewport(card)end if pill.deckMode==1 then card
 .Visible=true pill.deckRise({card},0,false)end statsChanged()return card end
 local function refresh(id,spec,editing)local m=mounted[id]if not m then return
 end local out=renderContent(m.card,spec,editing)m.spec,m.stats,m.icons=spec,out.
@@ -3445,21 +3620,21 @@ end end end end local reg=_G._nv_cmdReg local count=type(reg)=='table'and#reg or
 0 if count~=regCount then regCount=count for _,m in mounted do for _,pair in m.
 icons do if pair[1].Parent then _G._nv_lazyFluent(pair[1],WG.cmdIcon(pair[2],reg
 ))end end end end task.wait((fpsConn==nil or fpsValue>0)and 0.5 or 0.1)end end)
-local INK=Color3.fromRGB(18,18,20)local LIGHT=Color3.fromRGB(242,242,244)local
+local INK=Color3.fromRGB(23,24,27)local LIGHT=Color3.fromRGB(255,255,255)local
 PLACEHOLDER=Color3.fromRGB(118,118,124)local DANGER=Color3.fromRGB(255,120,120)
 local smooth=TweenInfo.new(0.32,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
 local quick=TweenInfo.new(0.18,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
 local pillCard=createInstance('Frame',{Parent=pill.corners.tl.frame,Name=
 'WidgetsPill',ZIndex=60,BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.
 fromOffset(118,36),Position=UDim2.fromOffset(0,92),Visible=false})pillCard:
-SetAttribute('NvFade',true)_G._nv_glass(pillCard,18,true)local pillBtn=
+SetAttribute('NvFade',true)_G._nv_glass(pillCard,12,true)local pillBtn=
 createInstance('TextButton',{Parent=pillCard,Text='',AutoButtonColor=false,
 BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ZIndex=61})kit.icon(pillCard,
 'apps',16,14,10,C.TEXT).ZIndex=62 kit.text(pillCard,'Widgets',Enum.Font.
 GothamBold,13,C.TEXT,38,0,70,36).ZIndex=62 local pillLift=createInstance('Frame'
 ,{Parent=pillCard,Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.new(1,1,1),
 BackgroundTransparency=1,BorderSizePixel=0,ZIndex=59})createInstance('UICorner',
-{Parent=pillLift,CornerRadius=UDim.new(0,18)})pillBtn.MouseEnter:Connect(
+{Parent=pillLift,CornerRadius=UDim.new(0,6)})pillBtn.MouseEnter:Connect(
 function()tween(pillLift,TweenInfo.new(0.15),{BackgroundTransparency=0.93})end)
 pillBtn.MouseLeave:Connect(function()tween(pillLift,TweenInfo.new(0.15),{
 BackgroundTransparency=1})end)if _G._nv_pressable then pcall(_G._nv_pressable,
@@ -3491,7 +3666,7 @@ INK,13)end local function field(parent,x,y,w,h,text,placeholder,multiline,maxLen
 ,onChange)local bg=createInstance('Frame',{Parent=parent,Position=UDim2.
 fromOffset(x,y),Size=UDim2.fromOffset(w,h),BorderSizePixel=0,ZIndex=22,
 BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=0.94,ClipsDescendants=
-true})createInstance('UICorner',{Parent=bg,CornerRadius=UDim.new(0,10)})local
+true})createInstance('UICorner',{Parent=bg,CornerRadius=UDim.new(0,6)})local
 stroke=createInstance('UIStroke',{Parent=bg,ApplyStrokeMode=Enum.ApplyStrokeMode
 .Border,Color=Color3.new(1,1,1),Transparency=0.92})local box=createInstance(
 'TextBox',{Parent=bg,BackgroundTransparency=1,BorderSizePixel=0,Font=Enum.Font.
@@ -3564,7 +3739,7 @@ nil,nil queuePreview(p)schedule()end)local box=createInstance('Frame',{Parent=
 scroll,Position=UDim2.fromOffset(12,y+44),Size=UDim2.fromOffset(276,110),
 BorderSizePixel=0,ZIndex=22,BackgroundColor3=Color3.new(1,1,1),
 BackgroundTransparency=0.955,ClipsDescendants=true})createInstance('UICorner',{
-Parent=box,CornerRadius=UDim.new(0,12)})local pic=createInstance('ImageLabel',{
+Parent=box,CornerRadius=UDim.new(0,6)})local pic=createInstance('ImageLabel',{
 Parent=box,BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.fromScale(1,1),
 ScaleType=Enum.ScaleType.Fit,ZIndex=23})pic:SetAttribute('NvNoTone',true)local
 mark=kit.icon(box,'image',24,126,43,SUBTLE)mark.ZIndex=23 local st=previews[p]or
@@ -3593,8 +3768,7 @@ Enum.TextYAlignment.Top y+=40 end for _,spec in store.list do local row=
 createInstance('TextButton',{Parent=scroll,Text='',AutoButtonColor=false,
 BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=1,BorderSizePixel=0,
 Position=UDim2.fromOffset(12,y),Size=UDim2.fromOffset(276,52),ZIndex=21})row:
-SetAttribute('NoPress',true)createInstance('UICorner',{Parent=row,CornerRadius=
-UDim.new(0,12)})local first=spec.pieces[1]and WG.PIECES[spec.pieces[1].type]
+SetAttribute('NoPress',true)createInstance('UICorner',{Parent=row,CornerRadius=UDim.new(0,6)})local first=spec.pieces[1]and WG.PIECES[spec.pieces[1].type]
 local tile=kit.softButton(row,6,8,36,36,function()panel.open('edit',spec.id)end,
 first and first.tint or nil,11)tile.ZIndex=22 kit.icon(tile,first and first.icon
 or'apps',16,10,10,first and first.ink or C.TEXT).ZIndex=23 kit.text(row,WG.
@@ -3623,7 +3797,7 @@ then newWidget(saved.pieces)else panel.open('list')end end)end roundButton(top,
 AutoButtonColor=false,BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=
 openIndex==i and 0.95 or 1,BorderSizePixel=0,Position=UDim2.fromOffset(12,y),
 Size=UDim2.fromOffset(276,44),ZIndex=21})row:SetAttribute('NoPress',true)
-createInstance('UICorner',{Parent=row,CornerRadius=UDim.new(0,12)})local tile=
+createInstance('UICorner',{Parent=row,CornerRadius=UDim.new(0,6)})local tile=
 kit.softButton(row,6,6,32,32,nil,WG.PIECES[p.type].tint,10)tile.ZIndex=22 kit.
 icon(tile,WG.PIECES[p.type].icon,16,8,8,WG.PIECES[p.type].ink).ZIndex=23 local
 summary=kit.text(row,WG.summaryOf(p),Enum.Font.GothamBold,13,C.TEXT,46,0,150,44)
@@ -3701,10 +3875,8 @@ local function build()local kit,lp=pill.kit,players.LocalPlayer local SUBTLE=kit
 'Commands','Loading your commands')local function registry()return type(_G.
 _nv_cmdReg)=='table'and _G._nv_cmdReg or{}end local CAT_ICON={character='person'
 ,movement='walk',troll='laugh',exploit='flash',misc='apps',custom='code',plugins
-='puzzle'}local CAT_TINT={character={Color3.fromRGB(13,40,51),Color3.fromRGB(64,
-186,255)},movement={Color3.fromRGB(14,46,40),Color3.fromRGB(56,224,186)},troll={
-Color3.fromRGB(62,36,16),Color3.fromRGB(255,150,50)},exploit={Color3.fromRGB(38,
-28,62),Color3.fromRGB(168,120,255)}}local TILE_GRAY=Color3.fromRGB(36,36,39)
+='puzzle'}local CAT_TINT={character={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},movement={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},troll={
+Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},exploit={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)}}local TILE_GRAY=Color3.fromRGB(37,38,42)
 local function lookup(word)for _,c in registry()do if c.name==word then return c
 end end for _,c in registry()do for _,a in c.aliases or{}do if tostring(a):
 lower()==word then return c end end end return nil end local function humanoid()
@@ -3740,7 +3912,7 @@ kit.run(was and(offName or('un'..name))or name)end task.delay(0.35,function()
 pcall(S.sync)end)task.delay(1.2,function()pcall(S.sync)end)end local toggles=kit
 .card(deck,'Toggles','bl',0,70,300,290)kit.text(toggles,'Quick toggles',Enum.
 Font.GothamBold,14,C.TEXT,18,16,200,18)kit.icon(toggles,'star',16,264,17,Color3.
-fromRGB(245,197,66))local TOGGLES={{'fly','unfly','Fly','Fly around freely',
+fromRGB(255,255,255))local TOGGLES={{'fly','unfly','Fly','Fly around freely',
 'flash','character'},{'noclip','clip','Noclip','Walk through walls','walk',
 'movement'},{'esp','unesp','ESP','See everyone through walls','esp','exploit'},{
 'float','unfloat','Float','Hover where you stand','sparkle','movement'},{
@@ -3803,7 +3975,7 @@ EasingStyle.Quint,Enum.EasingDirection.Out)local CHIP_DOWN=TweenInfo.new(0.1,
 Enum.EasingStyle.Quint,Enum.EasingDirection.Out)local CHIP_UP=TweenInfo.new(0.28
 ,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)local function paintCats(
 animate)for key,b in catButtons do local on=key==category local fill=on and 0 or
-1 local ink=on and Color3.fromRGB(18,18,20)or C.TEXT if animate then tween(b.
+1 local ink=on and Color3.fromRGB(23,24,27)or C.TEXT if animate then tween(b.
 paper,CHIP_FADE,{BackgroundTransparency=fill})tween(b.label,CHIP_FADE,{
 TextColor3=ink})else b.paper.BackgroundTransparency=fill b.label.TextColor3=ink
 end end end local function pressGlow(b)local lift=b:FindFirstChild('Lift')if not
@@ -3815,9 +3987,9 @@ end local refreshList for n,cat in CATS do local w=textService:GetTextSize(cat[2
 ],12,Enum.Font.GothamBold,Vector2.new(200,30)).X+24 local b=kit.softButton(
 catBar,0,0,w,28,function()category=cat[1]paintCats(true)refreshList()end,nil,14,
 true)b.LayoutOrder=n local paper=createInstance('Frame',{Parent=b,Name='Paper',
-Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(242,242,244),
+Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(209,211,214),
 BackgroundTransparency=1,BorderSizePixel=0,ZIndex=21})createInstance('UICorner',
-{Parent=paper,CornerRadius=UDim.new(0,14)})pressGlow(b)local l=kit.text(b,cat[2]
+{Parent=paper,CornerRadius=UDim.new(0,6)})pressGlow(b)local l=kit.text(b,cat[2]
 ,Enum.Font.GothamBold,12,C.TEXT,0,0,w,28,Enum.TextXAlignment.Center)l.ZIndex=22
 catButtons[cat[1] ]={button=b,label=l,paper=paper}end paintCats(false)
 local function query()return(box.Text:match('^%s*(%S*)')or''):lower()end local P
@@ -3867,7 +4039,7 @@ find(q,1,true)then return 0 end for _,a in c.aliases or{}do if tostring(a):
 lower():find(q,1,true)then return 1 end end if type(c.desc)=='string'and c.desc:
 lower():find(q,1,true)then return 1 end return nil end function L.paintStar(r,
 animate)local on=r.cmd~=nil and P.set[r.cmd]==true local color=on and Color3.
-fromRGB(245,197,66)or SUBTLE if animate then tween(r.starIcon,TweenInfo.new(0.18
+fromRGB(255,255,255)or SUBTLE if animate then tween(r.starIcon,TweenInfo.new(0.18
 ,Enum.EasingStyle.Quint),{ImageColor3=color})else r.starIcon.ImageColor3=color
 end end function L.layout(r)local right=40 r.track.Visible=r.toggle==true if r.
 toggle then right+=56 end local hasPanel=r.cmd~=nil and _G._nvCmdPanels~=nil and
@@ -3884,11 +4056,10 @@ listening or key)and C.TEXT or SUBTLE right+=w+8 end r.name.Size=UDim2.new(1,-(
 local r={}local row=createInstance('TextButton',{Parent=list,Text='',
 AutoButtonColor=false,BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=
 1,BorderSizePixel=0,Size=UDim2.new(1,0,0,L.ROW_H),ZIndex=20,Visible=false})row:
-SetAttribute('NoPress',true)createInstance('UICorner',{Parent=row,CornerRadius=
-UDim.new(0,12)})r.btn=row r.tile=createInstance('Frame',{Parent=row,Position=
+SetAttribute('NoPress',true)createInstance('UICorner',{Parent=row,CornerRadius=UDim.new(0,6)})r.btn=row r.tile=createInstance('Frame',{Parent=row,Position=
 UDim2.fromOffset(8,8),Size=UDim2.fromOffset(30,30),BackgroundColor3=TILE_GRAY,
 BorderSizePixel=0,ZIndex=20})createInstance('UICorner',{Parent=r.tile,
-CornerRadius=UDim.new(0,10)})r.icon=kit.icon(r.tile,'apps',14,8,8,SUBTLE)r.name=
+CornerRadius=UDim.new(0,6)})r.icon=kit.icon(r.tile,'apps',14,8,8,SUBTLE)r.name=
 kit.text(row,'',Enum.Font.GothamBold,13,C.TEXT,48,7,200,16)r.desc=kit.text(row,
 '',Enum.Font.GothamMedium,11,SUBTLE,48,24,200,14)r.name:SetAttribute('NoFlex',
 true)r.desc:SetAttribute('NoFlex',true)local star=createInstance('TextButton',{
@@ -3967,18 +4138,18 @@ local G={}G.wrapper=function(...)if G.busy then return end G.busy=true if type(G
 function G.hook()local cur=_G._nv_syncCmdRowToggles if cur~=G.wrapper then G.
 prev=cur _G._nv_syncCmdRowToggles=G.wrapper end end G.hook()do(function()local
 RB={FIELD_X=22,H=56,fieldW=260,hist=0,draft='',ex=1,phToken=0,phAt=0,runTok=0}RB
-.WHITE,RB.INK=Color3.fromRGB(242,242,244),Color3.fromRGB(18,18,20)RB.TEAL_BG,RB.
-TEAL=Color3.fromRGB(14,46,40),Color3.fromRGB(56,224,186)RB.smooth=TweenInfo.new(
+.WHITE,RB.INK=Color3.fromRGB(255,255,255),Color3.fromRGB(23,24,27)RB.TEAL_BG,RB.
+TEAL=Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)RB.smooth=TweenInfo.new(
 0.32,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)RB.fast=TweenInfo.new(0.18,
 Enum.EasingStyle.Quint,Enum.EasingDirection.Out)RB.TINT=CAT_TINT RB.GRAY={Color3
-.fromRGB(48,48,52),C.TEXT}RB.IDLE={Color3.fromRGB(36,36,39),SUBTLE}RB.FOCUS={RB.
+.fromRGB(48,48,52),C.TEXT}RB.IDLE={Color3.fromRGB(37,38,42),SUBTLE}RB.FOCUS={RB.
 WHITE,RB.INK}RB.HINT={p='player',n='number',s='text',t='text',id='id'}RB.
 EXAMPLES={'fly','speed 50','esp','goto &lt;player&gt;','noclip','fov 90',
 'infjump','spin 20'}RB.SOFT='<font color="rgb(176,176,182)">'local tile=
 createInstance('TextButton',{Parent=bar,Name='RunTile',Text='',AutoButtonColor=
 false,BorderSizePixel=0,Size=UDim2.fromOffset(36,36),Position=UDim2.fromOffset(
 10,10),ZIndex=21,BackgroundColor3=RB.IDLE[1]})tile:SetAttribute('NoFlex',true)
-createInstance('UICorner',{Parent=tile,CornerRadius=UDim.new(0,10)})local
+createInstance('UICorner',{Parent=tile,CornerRadius=UDim.new(0,6)})local
 tileGrad=createInstance('UIGradient',{Parent=tile,Rotation=90,Color=
 ColorSequence.new(Color3.fromRGB(46,46,49),Color3.fromRGB(32,32,35)),Enabled=
 false})local tileRim=createInstance('UIStroke',{Parent=tile,ApplyStrokeMode=Enum
@@ -4004,8 +4175,7 @@ TextTruncate.None ghost.ZIndex=23 ghost.Visible=false ghost:SetAttribute(
 'NoFlex',true)local hint=createInstance('Frame',{Parent=bar,BackgroundColor3=
 Color3.new(1,1,1),BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.
 fromOffset(60,22),Position=UDim2.fromOffset(RB.FIELD_X,17),ZIndex=22})hint:
-SetAttribute('NoFlex',true)createInstance('UICorner',{Parent=hint,CornerRadius=
-UDim.new(0,11)})local hintLabel=kit.text(hint,'',Enum.Font.GothamBold,11,SUBTLE,
+SetAttribute('NoFlex',true)createInstance('UICorner',{Parent=hint,CornerRadius=UDim.new(0,6)})local hintLabel=kit.text(hint,'',Enum.Font.GothamBold,11,SUBTLE,
 0,0,60,22,Enum.TextXAlignment.Center)hintLabel.Size=UDim2.fromScale(1,1)
 hintLabel.ZIndex=23 hintLabel.TextTransparency=1 local runBtn=kit.softButton(bar
 ,520-14-32,12,32,32,nil,nil,16)runBtn:SetAttribute('NoFlex',true)local runArrow=
@@ -4280,7 +4450,7 @@ hideMusicCover=env.hideMusicCover local logo=env.logo local main=env.main local
 players=env.players local runService=env.runService local saveSettings=env.
 saveSettings local tween=env.tween local tweenService=env.tweenService local
 userInputService=env.userInputService local CONTENT_W,CONTENT_H=540,350 local
-pill={closedW=304,closedH=52,openW=720,openH=476,expanded=false,token=0,
+pill={closedW=56,closedH=410,openW=720,openH=476,expanded=false,token=0,
 hoverToken=0,motion=TweenInfo.new(0.3,Enum.EasingStyle.Quint,Enum.
 EasingDirection.Out),openMotion=TweenInfo.new(0.24,Enum.EasingStyle.Quint,Enum.
 EasingDirection.Out),closeMotion=TweenInfo.new(0.18,Enum.EasingStyle.Quad,Enum.
@@ -4291,7 +4461,7 @@ IgnoreGuiInset=true,ResetOnSpawn=false,ZIndexBehavior=Enum.ZIndexBehavior.
 Sibling,DisplayOrder=55})_G._nv_stealthParent(wrapSg)wrapSg.Destroying:Connect(
 _G._nv_previewCleanup)_nvL.wrap=createInstance('Frame',{Parent=wrapSg,Name=
 'Wrap'})_nvL.wrap:SetAttribute('Expanded',false)_nvL.wrap.AnchorPoint=Vector2.
-new(0.5,1)_nvL.wrap.Position=UDim2.new(0.5,0,1,-24)_nvL.wrap.Size=UDim2.
+new(0,0.5)_nvL.wrap.Position=UDim2.new(0,18,0.5,0)_nvL.wrap.Size=UDim2.
 fromOffset(pill.closedW,pill.closedH)_nvL.wrap.BackgroundColor3=Color3.new(1,1,1
 )_nvL.wrap.BackgroundTransparency=0.06 _nvL.wrap.BorderSizePixel=0 _nvL.wrap.
 ClipsDescendants=false _nvL.wrap.Active=true _nvL.wrap.ZIndex=11 _nvL.wrap.
@@ -4302,20 +4472,23 @@ Color3.fromRGB(18,18,18)),ColorSequenceKeypoint.new(0.45,Color3.fromRGB(12,12,12
 )),ColorSequenceKeypoint.new(1,Color3.fromRGB(8,8,8))})})pill.edge=
 createInstance('UIStroke',{Parent=_nvL.wrap,ApplyStrokeMode=Enum.ApplyStrokeMode
 .Border,Color=Color3.fromRGB(90,90,90),Transparency=0.75,Thickness=1})pill.
-gradient:Destroy()pill.edge:Destroy()pill.edge=_G._nv_glass(_nvL.wrap,26)pill.
-corner.CornerRadius=UDim.new(1,0)local _wrapUIScale=createInstance('UIScale',{
+gradient:Destroy()pill.edge:Destroy()pill.edge=_G._nv_glass(_nvL.wrap,6)pill.
+corner.CornerRadius=UDim.new(0,6)local _wrapUIScale=createInstance('UIScale',{
 Parent=_nvL.wrap})_G._currentScale=1 _G._getScale=function()return tonumber(_G.
 _currentScale)or 1 end pill.clampPosition=function()local camera=workspace.
 CurrentCamera local vp=camera and camera.ViewportSize or Vector2.new(1280,720)
-local s=_G._getScale()local w=pill.openW*s local h=pill.openH*s local pos=_nvL.
-wrap.Position local x,y=pos.X.Scale*vp.X+pos.X.Offset,pos.Y.Scale*vp.Y+pos.Y.
-Offset x=math.clamp(x,w/2+8,math.max(w/2+8,vp.X-w/2-8))y=math.clamp(y,h+8,math.
-max(h+8,vp.Y-8))_nvL.wrap.Position=UDim2.new(pos.X.Scale,x-pos.X.Scale*vp.X,pos.
-Y.Scale,y-pos.Y.Scale*vp.Y)end _nvL._updateScale=function()local camera=
-workspace.CurrentCamera local vp=camera and camera.ViewportSize or Vector2.new(
-1280,720)local s=math.max(0.1,math.min(1,(vp.X-24)/pill.openW,(vp.Y-116)/pill.
-openH))_G._currentScale=s _wrapUIScale.Scale=s pill.clampPosition()if pill.
-onScale then pill.onScale(s)end if _G._floatingPanelScales then for i=#_G.
+local ok,inset=pcall(function()return game:GetService('GuiService'):GetGuiInset(
+)end)local insetY=(ok and typeof(inset)=='Vector2')and inset.Y or 0 local
+topMin=math.max(8,insetY+6)local s=_G._getScale()local w=(pill.closedW or 56)*s
+local h=(pill.closedH or 410)*s local pos=_nvL.wrap.Position local x,y=pos.X.
+Scale*vp.X+pos.X.Offset,pos.Y.Scale*vp.Y+pos.Y.Offset x=math.clamp(x,8,math.max(8,vp.X-w-8))y=math.clamp(y,h/2+topMin,math.max(h/2+topMin,vp.Y-h/2-8))_nvL.
+wrap.Position=UDim2.new(pos.X.Scale,x-pos.X.Scale*vp.X,pos.Y.Scale,y-pos.Y.Scale
+*vp.Y)end _nvL._updateScale=function()local camera=workspace.CurrentCamera local
+vp=camera and camera.ViewportSize or Vector2.new(1280,720)local ok,inset=pcall(
+function()return game:GetService('GuiService'):GetGuiInset()end)local insetY=(
+ok and typeof(inset)=='Vector2')and inset.Y or 0 local topPad=math.max(40,insetY
++16)local s=math.max(0.1,math.min(1,(vp.X-24)/pill.openW,(vp.Y-topPad)/math.max(pill.openH,pill.closedH or 410)))_G._currentScale=s _wrapUIScale.Scale=s pill.
+clampPosition()if pill.onScale then pill.onScale(s)end if _G._floatingPanelScales then for i=#_G.
 _floatingPanelScales,1,-1 do local entry=_G._floatingPanelScales[i]if type(entry
 )=='table'and entry.instance then if entry.instance.Parent then entry.instance.
 Scale=entry.recompute()else table.remove(_G._floatingPanelScales,i)end elseif
@@ -4338,8 +4511,8 @@ BackgroundTransparency=1 local panelSurface=createInstance('Frame',{Parent=
 contentPanel,Name='PanelSurface',Size=UDim2.fromScale(1,1),BackgroundColor3=
 Color3.new(1,1,1),BackgroundTransparency=_nvL.wrap.BackgroundTransparency,
 BorderSizePixel=0,Active=false,ZIndex=12})createInstance('UICorner',{Parent=
-panelSurface,CornerRadius=UDim.new(0,26)})createInstance('UICorner',{Parent=
-contentPanel,CornerRadius=UDim.new(0,26)})local panelGradient=createInstance(
+panelSurface,CornerRadius=UDim.new(0,8)})createInstance('UICorner',{Parent=
+contentPanel,CornerRadius=UDim.new(0,8)})local panelGradient=createInstance(
 'UIGradient',{Parent=panelSurface,Color=ColorSequence.new({ColorSequenceKeypoint
 .new(0,Color3.fromRGB(26,26,26)),ColorSequenceKeypoint.new(0.45,Color3.fromRGB(
 19,19,19)),ColorSequenceKeypoint.new(1,Color3.fromRGB(12,12,12))}),Rotation=90})
@@ -4353,7 +4526,7 @@ fromOffset(0,-8),Spread=UDim2.fromOffset(-4,-16),Transparency=0.9,ZIndex=-1,
 Parent=contentPanel})end)panelGradient:Destroy()panelEdge:Destroy()pcall(
 function()contentPanel.SurfaceGlow:Destroy()end)contentPanel.
 BackgroundTransparency=1 panelSurface.BackgroundTransparency=1 _G._nv_glass(
-contentPanel,32)contentPanel.BorderSizePixel=0 contentPanel.ClipsDescendants=
+contentPanel,16)contentPanel.BorderSizePixel=0 contentPanel.ClipsDescendants=
 true contentPanel.Visible=false contentPanel.ZIndex=12 contentArea.Parent=
 contentPanel contentArea.Position=UDim2.fromOffset(20,22)contentArea.Size=UDim2.
 fromOffset(CONTENT_W,CONTENT_H)contentArea.Visible=false contentArea.ZIndex=16
@@ -4569,7 +4742,7 @@ then contentArea.Visible=false end end)end pill.showDeck=function(instant)local
 want=pill.expanded and _nvL.wrap.Visible and((pill.decks and pill.decks[_nvL.
 activeIndex])and _nvL.activeIndex or'panel')or nil if want==pill.deckMode and
 not instant then return end local old=pill.deckMode pill.deckMode=want if
-instant then if want and pill.prepareDeck then pill.prepareDeck(want)end local
+instant then if want and pill.prepareDeck then pill.prepareDeck(want)end if want and pill.clampDeck then pill.clampDeck(want)end local
 modes={'panel'}for key in pill.decks or{}do modes[#modes+1]=key end for _,mode
 in modes do for _,c in pill.deckCards(mode)do pill.sinkUnwrap(c)if pill.
 releaseReveal then pill.releaseReveal(c)end c.Visible=mode==want local goals={
@@ -4580,7 +4753,7 @@ GetAttribute('RestH'))end if not c:IsA('CanvasGroup')and not c:GetAttribute(
 mode==want and 0.45 or 1)pill.rimTo(c,mode==want and 0 or 1)end end contentArea.
 Visible=want=='panel'if want and pill.deckRefresh and pill.deckRefresh[want]then
 pcall(pill.deckRefresh[want])end return end if want and pill.prepareDeck then
-pill.prepareDeck(want)end if pill.paintReset then task.defer(pill.paintReset)end
+pill.prepareDeck(want)end if want and pill.clampDeck then pill.clampDeck(want)end if pill.paintReset then task.defer(pill.paintReset)end
 local outgoing=old and pill.deckCards(old)or nil if old then pill.deckSink(
 outgoing,old,want==nil)end if want=='panel'then contentArea.Visible=true if _G.
 _nv_cascade then for _,frame in contentArea:GetChildren()do if frame:IsA(
@@ -4602,37 +4775,35 @@ clockGoal.GroupTransparency pill.clock.Visible=expanded else local t=tween(pill.
 clock,TweenInfo.new(0.3,Enum.EasingStyle.Quad,Enum.EasingDirection.Out,0,false,
 expanded and 0.15 or 0),clockGoal)local token=pill.token if t and not expanded
 then t.Completed:Connect(function()if token==pill.token then pill.clock.Visible=
-false end end)end end end pill.showDeck(instant)end pill.dock={pad=6,h=40,w=40,
-gap=2}pill.tabList=function()local list={}for _,i in _nvL.tabOrder do if _nvL.
+false end end)end end end pill.showDeck(instant)end pill.dock={pad=7,h=40,w=42,gap=5,head=42}pill.tabList=function()local list={}for _,i in _nvL.tabOrder do if _nvL.
 navIcons[i]and i~=7 and not _nvL.tabHidden[i]then list[#list+1]=i end end return list end
 _nvL.tabHiddenList=function()local list={}for i=1,9 do if _nvL.tabHidden[i]then
 list[#list+1]=i end end return list end _nvL.firstTab=function()local start=_nvL
 .startTab if start>=1 and start~=7 and not _nvL.tabHidden[start]then return start end return
 pill.tabList()[1]or 6 end pill.paintNavigation=function(instant)local motion=
-TweenInfo.new(0.38,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)local x,selX,
-selW,actX=pill.dock.pad,nil,nil,nil for i,ref in _nvL.navIcons do ref.button.
+TweenInfo.new(0.32,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)local y,selY,
+actY=pill.dock.head+pill.dock.pad,nil,nil for i,ref in _nvL.navIcons do ref.button.
 Visible=i~=7 and not _nvL.tabHidden[i]end for _,i in pill.tabList()do local ref=_nvL.
-navIcons[i]local selected=i==_nvL.activeIndex and pill.expanded local w=selected
-and ref.wide or pill.dock.w if ref.layoutTween then ref.layoutTween:Cancel()end
-local goal={Size=UDim2.fromOffset(w,pill.dock.h),Position=UDim2.fromOffset(x,
-pill.dock.pad)}if instant then ref.button.Size=goal.Size ref.button.Position=
+navIcons[i]local selected=i==_nvL.activeIndex and pill.expanded if ref.layoutTween then ref.layoutTween:Cancel()end
+local goal={Size=UDim2.fromOffset(pill.dock.w,pill.dock.h),Position=UDim2.fromOffset(pill.dock.pad,
+y)}if instant then ref.button.Size=goal.Size ref.button.Position=
 goal.Position else ref.layoutTween=tween(ref.button,motion,goal)end if selected
-then selX,selW=x,w end if i==_nvL.activeIndex then actX=x end ref.select(
-selected,instant)if not _nvL.wrap.Visible and ref.reset then ref.reset()end x=x+
-w+pill.dock.gap end local barSize=UDim2.fromOffset(x-pill.dock.gap+pill.dock.pad
-,pill.closedH)if pill.barTween then pill.barTween:Cancel()end if instant then
+then selY=y end if i==_nvL.activeIndex then actY=y end ref.select(
+selected,instant)if not _nvL.wrap.Visible and ref.reset then ref.reset()end y=y+
+pill.dock.h+pill.dock.gap end local barH=y-pill.dock.gap+pill.dock.pad pill.closedH=barH local barSize=UDim2.fromOffset(pill.closedW
+,barH)if pill.barTween then pill.barTween:Cancel()end if instant then
 _nvL.wrap.Size=barSize else pill.barTween=tween(_nvL.wrap,motion,{Size=barSize})
 end navbar.Size=UDim2.fromScale(1,1)local ind=pill.indicator if not ind then
 return end if pill.indicatorTween then pill.indicatorTween:Cancel()end local
 fade=TweenInfo.new(0.22,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)local rim
-=pill.indicatorRim if selX then local goal={Position=UDim2.fromOffset(selX,pill.
-dock.pad),Size=UDim2.fromOffset(selW,pill.dock.h),BackgroundTransparency=0}if
+=pill.indicatorRim if selY then local goal={Position=UDim2.fromOffset(pill.dock.pad,
+selY),Size=UDim2.fromOffset(pill.dock.w,pill.dock.h),BackgroundTransparency=0.22}if
 instant or ind.BackgroundTransparency>0.99 then pill.snap(ind,{Position=goal.
 Position,Size=UDim2.fromOffset(pill.dock.w,pill.dock.h)})if instant then pill.
-snap(ind,goal)if rim then rim.Transparency=0 end return end end pill.
+snap(ind,goal)if rim then rim.Transparency=0.35 end return end end pill.
 indicatorTween=tween(ind,motion,goal)if rim then tween(rim,motion,{Transparency=
-0})end else local shape={Size=UDim2.fromOffset(pill.dock.w,pill.dock.h)}if actX
-then shape.Position=UDim2.fromOffset(actX,pill.dock.pad)end if instant then
+0.35})end else local shape={Size=UDim2.fromOffset(pill.dock.w,pill.dock.h)}if actY
+then shape.Position=UDim2.fromOffset(pill.dock.pad,actY)end if instant then
 shape.BackgroundTransparency=1 pill.snap(ind,shape)if rim then rim.Transparency=
 1 end else tween(ind,motion,shape)pill.indicatorTween=tween(ind,fade,{
 BackgroundTransparency=1})if rim then tween(rim,fade,{Transparency=1})end end
@@ -4685,39 +4856,32 @@ return end if pill.dragging or userInputService:GetFocusedTextBox()then return
 end _G._nv_collapsePill()end)end _nvL.wrap.MouseLeave:Connect(pill.
 armIdleCollapse)contentPanel.MouseEnter:Connect(function()pill.hoverToken+=1 end
 )contentPanel.MouseLeave:Connect(pill.armIdleCollapse)do local textService=game:
-GetService('TextService')local ICON_OFF,ICON_HOVER,ICON_ON=Color3.fromRGB(150,
-150,156),Color3.fromRGB(235,235,238),Color3.fromRGB(242,242,244)local LABELS={Tools='+',
-Playerlist='Players'}local quick=TweenInfo.new(0.22,Enum.EasingStyle.Quint,Enum.
+GetService('TextService')local ICON_OFF,ICON_HOVER,ICON_ON=Color3.fromRGB(146,150,156),Color3.fromRGB(209,211,214),Color3.fromRGB(255,255,255)local LABELS={Tools='Tools',
+Playerlist='Players',['Skin Changer']='Skins'}local quick=TweenInfo.new(0.22,Enum.EasingStyle.Quint,Enum.
 EasingDirection.Out)local slide=TweenInfo.new(0.38,Enum.EasingStyle.Quint,Enum.
 EasingDirection.Out)local ind=createInstance('Frame',{Parent=navbar,Name=
 'Capsule',BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=1,
 BorderSizePixel=0,Size=UDim2.fromOffset(pill.dock.w,pill.dock.h),Position=UDim2.
-fromOffset(pill.dock.pad,pill.dock.pad),ZIndex=52})createInstance('UICorner',{
-Parent=ind,CornerRadius=UDim.new(1,0)})local indGrad=createInstance('UIGradient'
-,{Parent=ind,Rotation=90,Color=ColorSequence.new(Color3.fromRGB(46,46,49),Color3
-.fromRGB(32,32,35))})local indRim=createInstance('UIStroke',{Parent=ind,
-ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3.new(1,1,1),Thickness=1,
+fromOffset(pill.dock.pad,pill.dock.pad),ZIndex=52})createInstance('UICorner',{Parent=ind,CornerRadius=UDim.new(0,6)})local indGrad=createInstance('UIGradient'
+,{Parent=ind,Rotation=135,Color=ColorSequence.new(Color3.fromRGB(52,54,62),Color3
+.fromRGB(26,27,32))})local indRim=createInstance('UIStroke',{Parent=ind,
+ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3.fromRGB(178,182,194),Thickness=1,
 Transparency=1})pcall(function()indRim.BorderStrokePosition=Enum.
 BorderStrokePosition.Inner end)createInstance('UIGradient',{Parent=indRim,
-Rotation=90,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.86),
-NumberSequenceKeypoint.new(0.4,0.96),NumberSequenceKeypoint.new(1,0.97)})})if _G
+Rotation=135,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.22),
+NumberSequenceKeypoint.new(0.45,0.58),NumberSequenceKeypoint.new(1,0.42)})})local indPip=createInstance('Frame',{Parent=ind,Name='ScarsVertPip',AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,2,0.5,0),Size=UDim2.fromOffset(3,20),BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=0.05,BorderSizePixel=0,ZIndex=54})indPip:SetAttribute('NvNoTone',true)createInstance('UICorner',{Parent=indPip,CornerRadius=UDim.new(1,0)})if _G._scars then _G._scars.makeMark(navbar,{name='ScarsRailMark',size=20,anchor=Vector2.new(0.5,0.5),position=UDim2.fromOffset(pill.closedW/2,21),zIndex=54})end local railDiv=createInstance('Frame',{Parent=navbar,Name='ScarsRailDivider',AnchorPoint=Vector2.new(0.5,0),Position=UDim2.fromOffset(pill.closedW/2,39),Size=UDim2.fromOffset(26,1),BackgroundColor3=Color3.fromRGB(58,60,66),BackgroundTransparency=0.25,BorderSizePixel=0,ZIndex=53})railDiv:SetAttribute('NvNoTone',true)if _G
 ._nv_tone then _G._nv_tone(indGrad,indRim)end pill.indicator=ind pill.
-indicatorRim=indRim local x=pill.dock.pad for i,d in ICONS do local label=LABELS
+indicatorRim=indRim local y=pill.dock.head+pill.dock.pad for i,d in ICONS do local label=LABELS
 [d.name]or d.name local textW=textService:GetTextSize(label,12,Enum.Font.
 GothamBold,Vector2.new(300,20)).X local item=createInstance('TextButton',{Parent
-=navbar,Name=d.name,Text='',AutoButtonColor=false,Position=UDim2.fromOffset(x,
-pill.dock.pad),Size=UDim2.fromOffset(pill.dock.w,pill.dock.h),BackgroundColor3=
+=navbar,Name=d.name,Text='',AutoButtonColor=false,Position=UDim2.fromOffset(pill.dock.pad,
+y),Size=UDim2.fromOffset(pill.dock.w,pill.dock.h),BackgroundColor3=
 Color3.new(1,1,1),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=53,
-ClipsDescendants=true})createInstance('UICorner',{Parent=item,CornerRadius=UDim.
-new(1,0)})if _G._nv_toneFill then _G._nv_toneFill(item,0.45)end local img=
+ClipsDescendants=false})createInstance('UICorner',{Parent=item,CornerRadius=UDim.new(0,6)})if _G._nv_toneFill then _G._nv_toneFill(item,0.45)end local img=
 createInstance('ImageLabel',{Parent=item,BackgroundTransparency=1,AnchorPoint=
 Vector2.new(0.5,0.5),Position=UDim2.fromOffset(pill.dock.w/2,pill.dock.h/2),Size
 =UDim2.fromOffset(20,20),ImageColor3=ICON_OFF})img:SetAttribute('NvNoTone',true)
-_G._nv_lazyFluent(img,({'home','apps','people','note','code','settings','sparkle','hanger','addcircle'})[i]or'apps')img.ScaleType=Enum.ScaleType.Fit img.ZIndex=54 local name
-=createInstance('TextLabel',{Parent=item,BackgroundTransparency=1,Font=Enum.Font
-.GothamBold,TextSize=12,Text=label,TextColor3=ICON_ON,TextTransparency=1,
-TextXAlignment=Enum.TextXAlignment.Left,AnchorPoint=Vector2.new(0,0.5),Position=
-UDim2.new(0,36,0.5,0),Size=UDim2.fromOffset(textW+4,16),ZIndex=54})local
+_G._nv_lazyFluent(img,({'home','apps','people','note','code','settings','sparkle','hanger','addcircle'})[i]or'apps')img.ScaleType=Enum.ScaleType.Fit img.ZIndex=54 local tip=createInstance('CanvasGroup',{Parent=item,Name='Tooltip',AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(1,10,0.5,0),Size=UDim2.fromOffset(textW+22,28),BackgroundColor3=Color3.fromRGB(23,24,27),BackgroundTransparency=0.04,BorderSizePixel=0,GroupTransparency=1,Visible=false,ZIndex=90})tip:SetAttribute('NvNoTone',true)createInstance('UICorner',{Parent=tip,CornerRadius=UDim.new(0,5)})createInstance('UIStroke',{Parent=tip,Color=Color3.fromRGB(58,60,66),Thickness=1,Transparency=0.2})local tipLbl=createInstance('TextLabel',{Parent=tip,BackgroundTransparency=1,Font=Enum.Font.GothamBold,TextSize=12,Text=label,TextColor3=ICON_ON,TextXAlignment=Enum.TextXAlignment.Center,Size=UDim2.fromScale(1,1),ZIndex=91})local
 selected,hovered,focused=false,false,false local animations={}local function
 animate(key,obj,info,goal,instant)if animations[key]then animations[key]:Cancel(
 )end if instant then local tracked=_G._nv_propertyTweens[obj]if tracked then for
@@ -4726,22 +4890,18 @@ previous:Cancel()end)for trackedProperty,trackedTween in tracked do if
 trackedTween==previous then tracked[trackedProperty]=nil end end end end end for
 prop,value in goal do obj[prop]=value end else animations[key]=tween(obj,info,
 goal)end end local function paint(instant)local over=(hovered or focused)and not
-selected animate('fill',item,quick,{BackgroundTransparency=over and 0.92 or 1},
+selected local showTip=hovered or focused animate('fill',item,quick,{BackgroundTransparency=over and 0.92 or 1},
 instant)animate('icon',img,quick,{ImageColor3=selected and ICON_ON or(over and
-ICON_HOVER or ICON_OFF)},instant)animate('iconPos',img,slide,{Position=UDim2.
-fromOffset(selected and 24 or pill.dock.w/2,pill.dock.h/2)},instant)animate(
-'name',name,TweenInfo.new(selected and 0.3 or 0.12,Enum.EasingStyle.Quad,Enum.
-EasingDirection.Out,0,false,selected and 0.08 or 0),{TextTransparency=selected
-and 0 or 1},instant)end item.MouseEnter:Connect(function()hovered=true paint()
+ICON_HOVER or ICON_OFF)},instant)if showTip then tip.Visible=true end animate('tip',tip,quick,{GroupTransparency=showTip and 0 or 1,Position=UDim2.new(1,showTip and 12 or 6,0.5,0)},instant)animate('tipBg',tip,quick,{BackgroundTransparency=showTip and 0.04 or 1},instant)animate('tipLine',tip:FindFirstChildOfClass('UIStroke'),quick,{Transparency=showTip and 0.2 or 1},instant)animate('tipTxt',tipLbl,quick,{TextTransparency=showTip and 0 or 1},instant)if not showTip then if instant then tip.Visible=false else task.delay(0.3,function()if not(hovered or focused)then tip.Visible=false tip.GroupTransparency=1 end end)end end end item.MouseEnter:Connect(function()hovered=true paint()
 end)item.MouseLeave:Connect(function()hovered=false paint()end)item.
 SelectionGained:Connect(function()focused=true paint()end)item.SelectionLost:
 Connect(function()focused=false paint()end)if _G._nv_pressable then pcall(_G.
 _nv_pressable,item,0.94)end item.Activated:Connect(function()if os.clock()-(pill
 .tabAt or 0)<0.25 then return end pill.tabAt=os.clock()if _nvL.activeIndex==i
 and pill.expanded then _G._nv_collapsePill()else _nvL.setActiveTab(i,true)end
-end)_nvL.navIcons[i]={button=item,img=img,wide=14+20+6+textW+16,select=function(
+end)_nvL.navIcons[i]={button=item,img=img,wide=pill.dock.w,select=function(
 on,instant)selected=on paint(instant)end,reset=function()hovered=false focused=
-false paint(true)end}paint(true)x+=pill.dock.w+pill.dock.gap end end pill.
+false paint(true)end}paint(true)y+=pill.dock.h+pill.dock.gap end end pill.
 paintNavigation(true);(function()return __DARKLUA_BUNDLE_MODULES.n()({C=C,
 _isMobile=_isMobile,_nvL=_nvL,createInstance=createInstance,pill=pill,runService
 =runService,saveSettings=saveSettings,tween=tween,userInputService=
@@ -4987,13 +5147,13 @@ request(config[key])end function _G._nv_mountArtwork(parent,key,position,size,z,
 tint)local banner=createInstance('Frame',{Parent=parent,Name=key..'Banner',
 Position=position,Size=size,ZIndex=z,BorderSizePixel=0,ClipsDescendants=true,
 BackgroundColor3=Color3.new(1,1,1)})banner:SetAttribute('ArtworkState',
-'Fallback')createInstance('UICorner',{Parent=banner,CornerRadius=UDim.new(0,18)}
+'Fallback')createInstance('UICorner',{Parent=banner,CornerRadius=UDim.new(0,8)}
 )local base=createInstance('UIGradient',{Parent=banner,Rotation=25,Color=
 ColorSequence.new(tint or Color3.fromRGB(32,41,56),Color3.fromRGB(15,17,22))})
 local image=createInstance('ImageLabel',{Parent=banner,Name='Artwork',
 BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ScaleType=Enum.ScaleType.Crop
 ,ImageColor3=Color3.new(1,1,1),ImageTransparency=0,ZIndex=z+1})createInstance(
-'UICorner',{Parent=image,CornerRadius=UDim.new(0,18)})local home=key=='Home'
+'UICorner',{Parent=image,CornerRadius=UDim.new(0,8)})local home=key=='Home'
 local atmospheric=not home if atmospheric then banner.BackgroundTransparency=1
 image.ImageTransparency=0.28 base.Rotation=90 base.Color=ColorSequence.new(
 Color3.fromRGB(24,24,24),Color3.fromRGB(20,20,20))local edgeFade=createInstance(
@@ -5008,7 +5168,7 @@ area.Parent if shell and shell.Name=='ContentPanel'then artworkSurface=
 createInstance('Frame',{Parent=shell,Name=key..'HeaderArtwork',
 BackgroundTransparency=1,BorderSizePixel=0,ClipsDescendants=true,Size=UDim2.new(
 1,0,0,home and 270 or 212),ZIndex=13})createInstance('UICorner',{Parent=
-artworkSurface,CornerRadius=UDim.new(0,26)})image.Parent=artworkSurface image.
+artworkSurface,CornerRadius=UDim.new(0,8)})image.Parent=artworkSurface image.
 ZIndex=13 image:FindFirstChildOfClass('UICorner'):Destroy()if home then banner.
 BackgroundTransparency=1 image.ImageTransparency=0.06 local homeFade=
 createInstance('UIGradient',{Parent=image,Name='ArtworkEdgeFade',Rotation=90,
@@ -5021,7 +5181,7 @@ Connect(syncVisible)end local scrim=createInstance('Frame',{Parent=banner,Name=
 'TextScrim',BackgroundColor3=Color3.fromRGB(12,12,12),BackgroundTransparency=(
 atmospheric or artworkSurface)and 1 or 0,Size=UDim2.fromScale(1,1),
 BorderSizePixel=0,ZIndex=z+2})createInstance('UICorner',{Parent=scrim,
-CornerRadius=UDim.new(0,18)})local fade=createInstance('UIGradient',{Parent=
+CornerRadius=UDim.new(0,8)})local fade=createInstance('UIGradient',{Parent=
 scrim,Rotation=90,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,
 1),NumberSequenceKeypoint.new(0.48,1),NumberSequenceKeypoint.new(0.72,0.65),
 NumberSequenceKeypoint.new(1,0.08)})})local entry=request(config[key])local
@@ -5049,8 +5209,7 @@ ACC_FILE,_curAcc)end end)if _prevAcc~=_curAcc then local _toast=createInstance(
 'Frame',{Name='SignedInToast',AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,
 18,1,-18),Size=UDim2.new(0,198,0,52),BackgroundColor3=C.PANEL,
 BackgroundTransparency=1,BorderSizePixel=0,ClipsDescendants=true,ZIndex=60,
-Parent=_nvL.wrap.Parent})createInstance('UICorner',{Parent=_toast,CornerRadius=
-UDim.new(0,16)})local _tScale=createInstance('UIScale',{Parent=_toast,Scale=0.86
+Parent=_nvL.wrap.Parent})createInstance('UICorner',{Parent=_toast,CornerRadius=UDim.new(0,6)})local _tScale=createInstance('UIScale',{Parent=_toast,Scale=0.86
 })local _tStroke=createInstance('UIStroke',{Parent=_toast,Color=C.STROKE,
 Thickness=1,Transparency=1,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})local
 _av=createInstance('ImageLabel',{Parent=_toast,AnchorPoint=Vector2.new(0,0.5),
@@ -5107,7 +5266,7 @@ TextXAlignment.Left,TextColor3=C.TEXT,Text=label,ZIndex=14})local badge=
 createInstance('Frame',{Parent=row,AnchorPoint=Vector2.new(1,0.5),Position=UDim2
 .new(1,-14,0.5,0),Size=UDim2.new(0,52,0,24),BackgroundColor3=C.CARD,
 BackgroundTransparency=0.5,BorderSizePixel=0,ZIndex=14})createInstance(
-'UICorner',{Parent=badge,CornerRadius=UDim.new(0,10)})local badgeStroke=
+'UICorner',{Parent=badge,CornerRadius=UDim.new(0,6)})local badgeStroke=
 createInstance('UIStroke',{Parent=badge,Color=C.STROKE,Thickness=1,Transparency=
 0.3})local badgeLbl=createInstance('TextLabel',{Parent=badge,
 BackgroundTransparency=1,Size=UDim2.new(1,0,1,0),Position=UDim2.new(0,0,0,0),
@@ -5147,7 +5306,7 @@ __modImpl()return function(env,pnl)local _fixedPanels=env._fixedPanels local
 _nvL=env._nvL local screen=env.screen if not pnl or not pnl.Parent then return
 end local cam=workspace.CurrentCamera local vp=cam and cam.ViewportSize local
 vpX=tonumber(vp and vp.X)or 1280 local vpY=tonumber(vp and vp.Y)or 720 if vpX<1
-or vpY<1 then return end local MARGIN=22 local TOP=36 local GAP=10 local us=pnl:
+or vpY<1 then return end local MARGIN=22 local okIn,inVec=pcall(function()return game:GetService('GuiService'):GetGuiInset()end)local TOP=math.max(36,((okIn and typeof(inVec)=='Vector2')and inVec.Y or 0)+8)local GAP=10 local us=pnl:
 FindFirstChildOfClass('UIScale')local sc=tonumber(us and us.Scale)or tonumber(_G
 ._getScale and _G._getScale())or 1 if sc<=0 then sc=1 end local pw=tonumber(pnl.
 Size.X.Offset)or 0 local ph=tonumber(pnl.Size.Y.Offset)or 0 if pw<=0 then pw=
@@ -6200,7 +6359,7 @@ local function styleRow(row)if not row:IsA('TextButton')or row:GetAttribute(
 '_nvRow')then return end row:SetAttribute('_nvRow',true)row.Size=UDim2.new(row.
 Size.X.Scale,row.Size.X.Offset,0,50)row.BackgroundColor3=WHITE local c=row:
 FindFirstChildOfClass('UICorner')or createInstance('UICorner',{Parent=row})c.
-CornerRadius=UDim.new(0,10)for _,child in row:GetChildren()do if child:IsA(
+CornerRadius=UDim.new(0,6)for _,child in row:GetChildren()do if child:IsA(
 'TextLabel')and child.Position.X.Scale==0 and child.Position.X.Offset<54 then if
 child.Text:match('^%d+$')then child.Visible=false else local dx=54-child.
 Position.X.Offset if child.Size.Y.Scale>0 then child.Position=UDim2.new(0,54,
@@ -6214,7 +6373,7 @@ Scale,child.Size.Y.Offset)end end end local tile=createInstance('Frame',{Parent=
 row,Name='Cover',BackgroundColor3=Color3.fromRGB(44,44,48),BorderSizePixel=0,
 AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,8,0.5,0),Size=UDim2.
 fromOffset(36,36),ZIndex=row.ZIndex+1})createInstance('UICorner',{Parent=tile,
-CornerRadius=UDim.new(0,8)})local note=createInstance('ImageLabel',{Parent=tile,
+CornerRadius=UDim.new(0,6)})local note=createInstance('ImageLabel',{Parent=tile,
 BackgroundTransparency=1,ImageColor3=WHITE,ImageTransparency=0.45,AnchorPoint=
 Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromOffset(16,
 16),ZIndex=tile.ZIndex+1})_G._nv_setIcon(note,'note')local idx=tonumber(row.Name
@@ -6222,13 +6381,13 @@ Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromOffset(16,
 _nv_musicTrackArt(idx)if art then local img=createInstance('ImageLabel',{Parent=
 tile,BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ScaleType=Enum.ScaleType
 .Crop,Image=art,ZIndex=tile.ZIndex+2})createInstance('UICorner',{Parent=img,
-CornerRadius=UDim.new(0,8)})end end for _,row in list:GetChildren()do styleRow(
+CornerRadius=UDim.new(0,6)})end end for _,row in list:GetChildren()do styleRow(
 row)end list.ChildAdded:Connect(function(row)task.defer(styleRow,row)end)local
 player=sec.Mp3Player player.AnchorPoint=Vector2.new(0,1)player.Position=UDim2.
 new(0,8,1,-8)player.Size=UDim2.new(1,-16,0,56)player.BackgroundColor3=Color3.
 fromRGB(34,34,38)player.BackgroundTransparency=0.04 player.ClipsDescendants=
 false local round=player:FindFirstChildOfClass('UICorner')or createInstance(
-'UICorner',{Parent=player})round.CornerRadius=UDim.new(0,16)local edge=player:
+'UICorner',{Parent=player})round.CornerRadius=UDim.new(0,6)local edge=player:
 FindFirstChildOfClass('UIStroke')or createInstance('UIStroke',{Parent=player})
 edge.Color=WHITE edge.Transparency=0.9 edge.Thickness=1 edge.ApplyStrokeMode=
 Enum.ApplyStrokeMode.Border local cover=player:FindFirstChild('LibraryArt')or
@@ -6237,8 +6396,7 @@ BackgroundColor3=Color3.fromRGB(44,44,48)cover.BackgroundTransparency=0 cover.
 BorderSizePixel=0 cover.AnchorPoint=Vector2.new(0,0.5)cover.Position=UDim2.new(0
 ,8,0.5,0)cover.Size=UDim2.fromOffset(40,40)cover.ScaleType=Enum.ScaleType.Crop
 cover.ZIndex=player.ZIndex+1 local coverCorner=cover:FindFirstChildOfClass(
-'UICorner')or createInstance('UICorner',{Parent=cover})coverCorner.CornerRadius=
-UDim.new(0,9)local source=nowPlaying:FindFirstChild('AlbumArt',true)if source
+'UICorner')or createInstance('UICorner',{Parent=cover})coverCorner.CornerRadius=UDim.new(0,6)local source=nowPlaying:FindFirstChild('AlbumArt',true)if source
 then local function mirror()cover.Image=source.Image cover.ImageColor3=source.
 ImageColor3 cover.ImageTransparency=source.ImageTransparency end source:
 GetPropertyChangedSignal('Image'):Connect(mirror)source:
@@ -6498,14 +6656,13 @@ userInputService=env.userInputService local R={S=state,P=panel,onShow={},eqs=
 setmetatable({},{__mode='k'})}R.W,R.H=412,460 panel.Size=UDim2.fromOffset(R.W,R.
 H)panel:SetAttribute('ContentRevision','Reanimate 7')panel:SetAttribute(
 '_nvDesignW',R.W)panel:SetAttribute('_nvDesignH',R.H)R.WHITE,R.PAPER,R.INK=
-Color3.new(1,1,1),Color3.fromRGB(242,242,244),Color3.fromRGB(18,18,20)R.SUBTLE,R
-.HINT,R.OFF=Color3.fromRGB(150,150,156),Color3.fromRGB(118,118,124),Color3.
-fromRGB(58,58,62)R.TILE=Color3.fromRGB(44,44,47)R.TINT={blue={Color3.fromRGB(13,
-40,51),Color3.fromRGB(64,186,255)},purple={Color3.fromRGB(38,28,62),Color3.
-fromRGB(168,120,255)},teal={Color3.fromRGB(14,46,40),Color3.fromRGB(56,224,186)}
-,orange={Color3.fromRGB(62,36,16),Color3.fromRGB(255,150,50)},red={Color3.
-fromRGB(62,20,24),Color3.fromRGB(255,96,96)},yellow={Color3.fromRGB(56,46,12),
-Color3.fromRGB(245,197,66)}}R.QUICK=TweenInfo.new(0.22,Enum.EasingStyle.Quint,
+Color3.new(1,1,1),Color3.fromRGB(255,255,255),Color3.fromRGB(23,24,27)R.SUBTLE,R
+.HINT,R.OFF=Color3.fromRGB(146,150,156),Color3.fromRGB(118,118,124),Color3.
+fromRGB(58,58,62)R.TILE=Color3.fromRGB(44,44,47)R.TINT={blue={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},purple={Color3.fromRGB(37,38,42),Color3.
+fromRGB(255,255,255)},teal={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)}
+,orange={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},red={Color3.
+fromRGB(62,20,24),Color3.fromRGB(255,96,96)},yellow={Color3.fromRGB(37,38,42),
+Color3.fromRGB(255,255,255)}}R.QUICK=TweenInfo.new(0.22,Enum.EasingStyle.Quint,
 Enum.EasingDirection.Out)R.SETTLE=TweenInfo.new(0.34,Enum.EasingStyle.Quint,Enum
 .EasingDirection.Out)R.FAST=TweenInfo.new(0.14,Enum.EasingStyle.Quad,Enum.
 EasingDirection.Out)R.Z=152 R.EDGE=12 R.RAIL_X,R.RAIL_W=R.EDGE,52 R.CONTENT_X=R.
@@ -6514,8 +6671,7 @@ RAIL_X+R.RAIL_W+10 R.BODY_Y=60 R.BAR_H=80 R.SLOTS={{'idle','Idle','person',
 'Plays while you move',R.TINT.teal},{'jump','Jump','chevronup',
 'Plays while you are in the air',R.TINT.orange}}do(function()R.textService=game:
 GetService('TextService')function R.round(o,r)local c=o:FindFirstChildOfClass(
-'UICorner')or createInstance('UICorner',{Parent=o})c.CornerRadius=r and UDim.
-new(0,r)or UDim.new(1,0)return c end function R.frame(parent,name,z)local f=
+'UICorner')or createInstance('UICorner',{Parent=o})c.CornerRadius=r and UDim.new(0,_G._nv_sq(r))or UDim.new(1,0)return c end function R.frame(parent,name,z)local f=
 createInstance('Frame',{Parent=parent,Name=name or'Frame',BackgroundTransparency
 =1,BorderSizePixel=0,ZIndex=z or R.Z})return f end function R.text(parent,value,
 font,size,color,z,align)local l=createInstance('TextLabel',{Parent=parent,
@@ -6586,16 +6742,16 @@ radius)createInstance('UIGradient',{Parent=w,Rotation=0,Transparency=
 NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(
 0.55,0.75),NumberSequenceKeypoint.new(1,1)})})return w end function R.paintWash(
 w,on,peak)local a=R.accent()local h,s=a:ToHSV()local k=math.clamp(s*1.6,0,1)
-local goal={BackgroundColor3=Color3.fromHSV(h,math.min(s,0.75),1),
+local goal={BackgroundColor3=Color3.fromHSV(h,0,1),
 BackgroundTransparency=on and 1-(peak or 0.16)*math.max(k,0.35)or 1}tween(w,R.
 SETTLE,goal)end function R.rule(parent,y,x,z)local l=R.frame(parent,'Rule',z or
 R.Z+1)l.BackgroundColor3=R.WHITE l.BackgroundTransparency=0.94 l.Position=UDim2.
 new(0,x,0,y)l.Size=UDim2.new(1,-x-12,0,1)return l end function R.caption(parent,
 value,y)local c=R.note(parent,value,11,R.Z+3)c.Position=UDim2.fromOffset(16,y)c.
 Size=UDim2.new(1,-32,0,14)return c end function R.glassTile(tile,radius)tile.
-BackgroundTransparency=0 tile.BackgroundColor3=Color3.fromRGB(40,40,43)
+BackgroundTransparency=0.45 tile.BackgroundColor3=Color3.fromRGB(37,38,42)
 createInstance('UIGradient',{Parent=tile,Name='Body',Rotation=90,Color=
-ColorSequence.new(Color3.new(1,1,1),Color3.fromRGB(214,214,218))})local lit=R.
+ColorSequence.new(Color3.new(1,1,1),Color3.fromRGB(209,211,214))})local lit=R.
 frame(tile,'Lit',tile.ZIndex)lit.Size=UDim2.fromScale(1,1)lit.BackgroundColor3=R
 .WHITE lit.BackgroundTransparency=1 lit:SetAttribute('NvNoTone',true)R.round(lit
 ,radius or 12)R.rim(tile,0.8,0.92,0.82)pcall(function()createInstance('UIShadow'
@@ -7098,7 +7254,7 @@ local slot=R.favSlot(it.name)t.key.Visible=slot~=nil if slot then local k=R.
 short(slot)t.keyText.Text=k t.key.Size=UDim2.fromOffset(math.max(22,R.measure(k,
 10)+14),20)end if t.lit~=on or t.litHex~=a:ToHex()then t.lit,t.litHex=on,a:
 ToHex()if animate then R.paintWash(t.glow,on,0.1)else local h,sat=a:ToHSV()t.
-glow.BackgroundColor3=Color3.fromHSV(h,math.min(sat,0.75),1)t.glow.
+glow.BackgroundColor3=Color3.fromHSV(h,0,1)t.glow.
 BackgroundTransparency=on and 1-0.1*math.max(math.clamp(sat*1.6,0,1),0.35)or 1
 end end t.eq.color(a:Lerp(R.WHITE,0.2))t.eq.frame.Visible=playing local glyph=(
 picking and on and'check')or(it.category=='Recorded'and'record')or(s=='Custom'
@@ -8226,7 +8382,7 @@ mount({'Frame',ref='host',Name='PlaceGuide',Size=UDim2.fromScale(1,1),
 BackgroundTransparency=1,BorderSizePixel=0,Active=true,ZIndex=500,children={{
 'TextLabel',ref='prompt',Name='Prompt',BackgroundTransparency=1,AnchorPoint=
 Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,64),Size=UDim2.new(1,-32,0,28),
-Font=Enum.Font.GothamMedium,TextSize=15,TextColor3=Color3.fromRGB(242,242,244),
+Font=Enum.Font.GothamMedium,TextSize=15,TextColor3=Color3.fromRGB(255,255,255),
 TextXAlignment=Enum.TextXAlignment.Center,TextYAlignment=Enum.TextYAlignment.
 Center,Text='Drag a box to place your window in',TextTransparency=0,Active=false
 ,ZIndex=504},{'Frame',ref='box',Name='Box',BackgroundTransparency=1,
@@ -8412,8 +8568,8 @@ GetService('RunService')local ICONS={superfly='speed',esp='esp',gamepass=
 reanimate='walk',['animation bundles']='library',['vc bypasser']='mic',[
 'touch fling']='move',automate='rotate',infjump='arrowup',stationarywalk='walk',
 chatedit='edit',infbaseplate='leaf',shaders='brush',['friend groups']='people',
-vcbooster='speaker',plugins='puzzle'}local BODY=Color3.fromRGB(7,7,9)local
-CAPSULE=ColorSequence.new(Color3.fromRGB(46,46,49),Color3.fromRGB(32,32,35))
+vcbooster='speaker',plugins='puzzle'}local BODY=Color3.fromRGB(23,24,27)local
+CAPSULE=ColorSequence.new(Color3.fromRGB(46,48,53),Color3.fromRGB(37,38,42))
 local RIM=NumberSequence.new({NumberSequenceKeypoint.new(0,0.86),
 NumberSequenceKeypoint.new(0.4,0.96),NumberSequenceKeypoint.new(1,0.97)})local
 GLASS=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint
@@ -8427,15 +8583,13 @@ NumberSequenceKeypoint.new(1,1)})local BACK=NumberSequence.new({
 NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(0.48,0),
 NumberSequenceKeypoint.new(0.56,0.08),NumberSequenceKeypoint.new(0.64,0.22),
 NumberSequenceKeypoint.new(0.72,0.36),NumberSequenceKeypoint.new(0.8,0.42),
-NumberSequenceKeypoint.new(1,0.42)})local EDGE=NumberSequence.new({
-NumberSequenceKeypoint.new(0,0.9),NumberSequenceKeypoint.new(0.55,0.86),
-NumberSequenceKeypoint.new(0.82,0.66),NumberSequenceKeypoint.new(1,0.6)})local
+NumberSequenceKeypoint.new(1,0.42)})local EDGE=NumberSequence.new({NumberSequenceKeypoint.new(0,0.32),NumberSequenceKeypoint.new(0.38,0.68),NumberSequenceKeypoint.new(0.78,0.8),NumberSequenceKeypoint.new(1,0.56)})local
 QUICK=TweenInfo.new(0.22,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)local
 SLIDE=TweenInfo.new(0.42,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)local
 MORPH=TweenInfo.new(0.5,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)local
 GROW=TweenInfo.new(0.44,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)local
 FADE=TweenInfo.new(0.18,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)local
-SURFACE=ColorSequence.new(Color3.fromRGB(8,8,9),Color3.fromRGB(26,26,28))local
+SURFACE=ColorSequence.new(Color3.fromRGB(37,38,42),Color3.fromRGB(23,24,27))local
 ghosts=setmetatable({},{__mode='k'})local SNAP=TweenInfo.new(0.46,Enum.
 EasingStyle.Back,Enum.EasingDirection.Out)local gui,loose,zoom local stacks,
 zooms={},{}local grab D.spots=setmetatable({},{__mode='k'})local function
@@ -8493,7 +8647,7 @@ createInstance('Frame',{Parent=gui,Name='Morph',BackgroundColor3=Color3.new(1,1,
 1),BorderSizePixel=0,AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromOffset(
 x,y),Size=UDim2.fromOffset(w,h),ZIndex=10})f:SetAttribute('NvNoTone',true)
 createInstance('UIGradient',{Parent=f,Rotation=90,Color=SURFACE})local corner=
-createInstance('UICorner',{Parent=f,CornerRadius=UDim.new(0,r)})local edge=
+createInstance('UICorner',{Parent=f,CornerRadius=UDim.new(0,_G._nv_sq(r))})local edge=
 createInstance('UIStroke',{Parent=f,Color=Color3.new(1,1,1),Transparency=0.88,
 Thickness=1,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})return{f=f,corner=
 corner,edge=edge}end local function vanish(g,pnl)tween(g.f,FADE,{
@@ -8529,15 +8683,13 @@ pnl,title)local name=tostring(title or pnl.Name)local textW=textService:
 GetTextSize(name,14,Enum.Font.GothamBold,Vector2.new(400,TAB_H)).X local width=5
 +CHIP+11+textW+20 local corner=cornerFor(name)local spot=CORNERS[corner]local
 btn=createInstance('TextButton',{Parent=stacks[corner],Name=name,Text='',
-AutoButtonColor=false,BackgroundColor3=BODY,BackgroundTransparency=0,
+AutoButtonColor=false,BackgroundColor3=Color3.fromRGB(68,70,74),BackgroundTransparency=0,
 BorderSizePixel=0,AnchorPoint=Vector2.new(spot.x,spot.y),Size=UDim2.fromOffset(
 width+LIP,TAB_H),Position=UDim2.fromOffset((spot.x==1 and 1 or-1)*(LIP+width+24)
 ,0),ZIndex=2})createInstance('UICorner',{Parent=btn,CornerRadius=UDim.new(0,
-TAB_H/2)})local slant=math.deg(math.atan(math.tan(math.rad(32))*TAB_H/(width+LIP
+_G._nv_sq(TAB_H/2))})local slant=math.deg(math.atan(math.tan(math.rad(32))*TAB_H/(width+LIP
 )))local grads={createInstance('UIGradient',{Parent=btn,Rotation=slant,
-Transparency=BACK})}local stroke=createInstance('UIStroke',{Parent=btn,Color=
-Color3.new(1,1,1),Transparency=0,Thickness=1,ApplyStrokeMode=Enum.
-ApplyStrokeMode.Border})grads[2]=createInstance('UIGradient',{Parent=stroke,
+Color=ColorSequence.new(Color3.new(1,1,1),Color3.new(0.65,0.65,0.66)),Transparency=BACK})}local stroke=createInstance('UIStroke',{Parent=btn,Color=Color3.fromRGB(146,150,156),Transparency=0,Thickness=1,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})pcall(function()stroke.BorderStrokePosition=Enum.BorderStrokePosition.Inner end)grads[2]=createInstance('UIGradient',{Parent=stroke,
 Rotation=slant,Transparency=EDGE})pcall(function()createInstance('UIShadow',{
 Parent=btn,Name='Shade',Color=Color3.new(0,0,0),BlurRadius=UDim.new(0,14),Offset
 =UDim2.fromOffset(0,3),Transparency=0.55,ZIndex=-1})end)local layers={}for i,
@@ -8545,12 +8697,12 @@ spec in{{'Tint',BODY,1,DARK},{'Glass',Color3.new(1,1,1),0.25,GLASS}}do local f=
 createInstance('Frame',{Parent=btn,Name=spec[1],BackgroundColor3=spec[2],
 BackgroundTransparency=spec[3],BorderSizePixel=0,Size=UDim2.fromScale(1,1),
 ZIndex=1+i})f:SetAttribute('NvNoTone',true)createInstance('UICorner',{Parent=f,
-CornerRadius=UDim.new(0,TAB_H/2)})grads[#grads+1]=createInstance('UIGradient',{
+CornerRadius=UDim.new(0,_G._nv_sq(TAB_H/2))})grads[#grads+1]=createInstance('UIGradient',{
 Parent=f,Rotation=slant,Transparency=spec[4]})layers[i]=f end local chip=
 createInstance('Frame',{Parent=btn,Name='Chip',BackgroundColor3=Color3.new(1,1,1
 ),BackgroundTransparency=0.45,BorderSizePixel=0,AnchorPoint=Vector2.new(0,0.5),
 Position=UDim2.new(0,5,0.5,0),Size=UDim2.fromOffset(CHIP,CHIP),ZIndex=4})
-createInstance('UICorner',{Parent=chip,CornerRadius=UDim.new(1,0)})local shade=
+createInstance('UICorner',{Parent=chip,CornerRadius=UDim.new(0,_G._nv_sq(10))})local shade=
 createInstance('UIGradient',{Parent=chip,Rotation=90,Color=CAPSULE})local rim=
 createInstance('UIStroke',{Parent=chip,Color=Color3.new(1,1,1),Transparency=1,
 Thickness=1,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})pcall(function()rim.
@@ -8586,7 +8738,7 @@ Y/2 and't'or'b')..(p.X<vp.X/2 and'l'or'r')end local function hint(z)local f=
 createInstance('Frame',{Parent=gui,Name='DropHint',BackgroundColor3=Color3.new(1
 ,1,1),BackgroundTransparency=1,BorderSizePixel=0,AnchorPoint=Vector2.new(0.5,0.5
 ),Visible=false,ZIndex=z})f:SetAttribute('NvNoTone',true)local corner=
-createInstance('UICorner',{Parent=f,CornerRadius=UDim.new(0,TAB_H/2)})local rim=
+createInstance('UICorner',{Parent=f,CornerRadius=UDim.new(0,_G._nv_sq(TAB_H/2))})local rim=
 createInstance('UIStroke',{Parent=f,Color=Color3.new(1,1,1),Transparency=1,
 Thickness=1,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})return{f=f,corner=
 corner,rim=rim,a=0}end local function hintStep(h,want,dt)h.a+=((want and 1 or 0)
@@ -8727,7 +8879,7 @@ pnl]=nil vanish(ghost,pnl)end end)end function D.arrive(pnl)local g=D.back[pnl]D
 .back[pnl]=nil if type(g)~='table'or not g.f.Parent then return false end pnl:
 SetAttribute('NvFade',true)if _G._nv_frameFade then _G._nv_frameFade(pnl,1)end
 local x,y,w,h,r=panelRect(pnl)tween(g.f,GROW,{Position=UDim2.fromOffset(x,y),
-Size=UDim2.fromOffset(w,h)})tween(g.corner,GROW,{CornerRadius=UDim.new(0,r)})
+Size=UDim2.fromOffset(w,h)})tween(g.corner,GROW,{CornerRadius=UDim.new(0,_G._nv_sq(r))})
 local tok=pnl:GetAttribute('_nvCloseTok')task.delay(0.26,function()if pnl:
 GetAttribute('_nvCloseTok')==tok and pnl.Visible then tween(pnl,TweenInfo.new(
 0.2,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{GroupTransparency=0})end
@@ -8754,22 +8906,22 @@ local _fixedPanels=env._fixedPanels local _nvFloatCloseRest=env.
 _nvFloatCloseRest local _nvL=env._nvL local createInstance=env.createInstance
 local runService=env.runService local screen=env.screen local tween=env.tween
 local userInputService=env.userInputService w=tonumber(w)or 220 h=tonumber(h)or
-100 anchorX=tonumber(anchorX)or 0.5 anchorY=tonumber(anchorY)or 0.5 local pnl=
+100 anchorX=tonumber(anchorX)or 0.5 anchorY=tonumber(anchorY)or 0.5 local function _topInset()local ok,inset=pcall(function()return game:GetService('GuiService'):GetGuiInset()end)return(ok and typeof(inset)=='Vector2')and inset.Y or 0 end local pnl=
 createInstance('Frame',{Parent=screen,Size=UDim2.new(0,w,0,h),AnchorPoint=
 Vector2.new(anchorX,anchorY)})do local vp=workspace.CurrentCamera and workspace.
 CurrentCamera.ViewportSize local vpX=tonumber(vp and vp.X)or 1280 local vpY=
 tonumber(vp and vp.Y)or 720 local sc=tonumber(_G._getScale and _G._getScale())or
-1 if sc<=0 then sc=1 end local scaledW,scaledH=w*sc,h*sc local minX,maxX=scaledW
-*anchorX,vpX-scaledW*(1-anchorX)local minY,maxY=scaledH*anchorY,vpY-scaledH*(1-
+1 if sc<=0 then sc=1 end local scaledW,scaledH=w*sc,h*sc local topMin=math.max(8,_topInset()+8)local minX,maxX=8+scaledW
+*anchorX,vpX-8-scaledW*(1-anchorX)local minY,maxY=topMin+scaledH*anchorY,vpY-8-scaledH*(1-
 anchorY)if minX>maxX then minX,maxX=maxX,minX end if minY>maxY then minY,maxY=
 maxY,minY end local px=math.clamp(anchorX*vpX,minX,maxX)local py=math.clamp(
 anchorY*vpY,minY,maxY)pnl.Position=UDim2.new(0,px,0,py)end pnl.BackgroundColor3=
 C.PANEL pnl.BackgroundTransparency=0 pnl.BorderSizePixel=0 _G._nv_windows.track(
 pnl)pnl.ZIndex=150 pnl.Active=true pnl.Visible=false pnl.ClipsDescendants=false
 pnl:SetAttribute('_nvDesignW',w)pnl:SetAttribute('_nvDesignH',h)createInstance(
-'UICorner',{Parent=pnl,CornerRadius=UDim.new(0,14)})local pStroke=
+'UICorner',{Parent=pnl,CornerRadius=UDim.new(0,8)})local pStroke=
 createInstance('UIStroke',{Parent=pnl,Color=C.STROKE,Thickness=1,Transparency=
-0.45,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})pcall(function()pStroke.
+0.28,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})pcall(function()pStroke.
 LineJoinMode=Enum.LineJoinMode.Round end)_G._nv_utilitySurface(pnl)_fixedPanels[
 #_fixedPanels+1]=pnl local pnlUIScale=createInstance('UIScale',{Parent=pnl})
 local function _computePanelScale()if pnl:GetAttribute('_nvPlaceHold')then
@@ -8778,14 +8930,14 @@ type(forced)=='number'and forced>0 then return forced end local vp2=workspace.
 CurrentCamera and workspace.CurrentCamera.ViewportSize local vp2X=tonumber(vp2
 and vp2.X)or 1280 local vp2Y=tonumber(vp2 and vp2.Y)or 720 local globalSc=
 tonumber(_G._getScale and _G._getScale())or 1 if globalSc<=0 then globalSc=1 end
-local SAFE_MARGIN=24 local maxFitScale=math.min((vp2X-SAFE_MARGIN)/math.max(w,
-pnl.Size.X.Offset),(vp2Y-SAFE_MARGIN)/(math.max(h,pnl.Size.Y.Offset)+(tonumber(
+local topM=math.max(16,_topInset()+8)local botM=16 local horizM=24 local maxFitScale=math.min((vp2X-horizM)/math.max(w,
+pnl.Size.X.Offset),(vp2Y-topM-botM)/(math.max(h,pnl.Size.Y.Offset)+(tonumber(
 pnl:GetAttribute('_nvDragPadBottom'))or 0)))maxFitScale=math.max(tonumber(
 maxFitScale)or 0.35,0.35)local userZoom=tonumber(pnl:GetAttribute('_nvUserZoom')
-)if userZoom and userZoom>0 then return math.min(userZoom,maxFitScale)end return
-math.min(globalSc,maxFitScale)end pnlUIScale.Scale=_computePanelScale()_G.
+)local res=(userZoom and userZoom>0)and math.min(userZoom,maxFitScale)or
+math.min(globalSc,maxFitScale)return res end local function _clampPanelToViewport(sc)if not pnl.Parent or not pnl.Visible then return end local vp2=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize local vp2X=tonumber(vp2 and vp2.X)or 1280 local vp2Y=tonumber(vp2 and vp2.Y)or 720 sc=sc or pnlUIScale.Scale or 1 if sc<=0 then sc=1 end local sw=math.max(1,pnl.Size.X.Offset)*sc local sh=math.max(1,pnl.Size.Y.Offset)*sc local pad=(tonumber(pnl:GetAttribute('_nvDragPadBottom'))or 0)*sc local ax,ay=pnl.AnchorPoint.X,pnl.AnchorPoint.Y local px=pnl.Position.X.Scale*vp2X+pnl.Position.X.Offset local py=pnl.Position.Y.Scale*vp2Y+pnl.Position.Y.Offset local topMin=math.max(8,_topInset()+8)local minX,maxX=8+sw*ax,vp2X-8-sw*(1-ax)local minY,maxY=topMin+sh*ay,vp2Y-8-pad-sh*(1-ay)local nx=minX>maxX and minX or math.clamp(px,minX,maxX)local ny=minY>maxY and minY or math.clamp(py,minY,maxY)if math.abs(nx-px)>0.5 or math.abs(ny-py)>0.5 then pnl.Position=UDim2.new(0,math.floor(nx+0.5),0,math.floor(ny+0.5))end end pnlUIScale.Scale=_computePanelScale()_G.
 _floatingPanelScales=_G._floatingPanelScales or{}_G._floatingPanelScales[#_G.
-_floatingPanelScales+1]={instance=pnlUIScale,recompute=_computePanelScale}pnl:
+_floatingPanelScales+1]={instance=pnlUIScale,recompute=function()local s=_computePanelScale()_clampPanelToViewport(s)return s end}pnl:
 GetPropertyChangedSignal('Visible'):Connect(function()if not pnl.Visible then
 return end if pnl:GetAttribute('_nvPlaceGo')then pnl:SetAttribute('_nvPlaceGo',
 nil)elseif _nvL.placeWindows and not pnl:GetAttribute('_nvDockBack')and not(_G.
@@ -8878,30 +9030,30 @@ MIN_GAP+BTN+10 if type(title)=='string'and title==title:upper()and title:find(
 true,FPS=true}local words={}for word in title:gmatch('%S+')do if KEEP[word]then
 words[#words+1]=word elseif#words==0 then words[#words+1]=word:sub(1,1)..word:
 sub(2):lower()else words[#words+1]=word:lower()end end title=table.concat(words,
-' ')end local lbl=createInstance('TextLabel',{Parent=bar,Name='Title',Text=title
+' ')end local accentBar if _G._scars then accentBar=_G._scars.makeMark(bar,{name='ScarsTitleAccent',size=BAR_H>=44 and 16 or 13,anchor=Vector2.new(0,0.5),position=UDim2.new(0,14,0.5,0),zIndex=152}) else accentBar=createInstance('TextLabel',{Parent=bar,Name='ScarsTitleAccent',BackgroundTransparency=1,Position=UDim2.new(0,14,0,0),Size=UDim2.new(0,12,1,0),Font=Enum.Font.GothamBold,Text='/',TextSize=BAR_H>=44 and 18 or 14,TextColor3=C.ACCENT,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=152})accentBar:SetAttribute('NvNoTone',true) end createInstance('Frame',{Parent=bar,Name='TitleDivider',AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,14,1,0),Size=UDim2.new(1,-28,0,1),BackgroundColor3=C.DIV,BackgroundTransparency=0.35,BorderSizePixel=0,ZIndex=151})local lbl=createInstance('TextLabel',{Parent=bar,Name='Title',Text=title
 ,Font=Enum.Font.GothamBold,TextSize=BAR_H>=44 and 18 or 14,TextColor3=C.TEXT,
-Position=UDim2.new(0,18,0,0),Size=UDim2.new(1,-rightReserve,1,0),
+Position=UDim2.new(0,34,0,0),Size=UDim2.new(1,-rightReserve-16,1,0),
 BackgroundTransparency=1,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=
 Enum.TextTruncate.AtEnd,ZIndex=152})local closeBtn=createInstance('TextButton',{
 Parent=bar,Name='CloseBtn',Text='',Size=UDim2.new(0,BTN,0,BTN),Position=UDim2.
 new(1,-(CLOSE_RIGHT+BTN),0.5,-BTN/2),BackgroundTransparency=1,BackgroundColor3=
-Color3.new(1,1,1),BorderSizePixel=0,ZIndex=153,AutoButtonColor=false})
-createInstance('UICorner',{Parent=closeBtn,CornerRadius=UDim.new(1,0)})local
+Color3.fromRGB(62,26,28),BorderSizePixel=0,ZIndex=153,AutoButtonColor=false})
+createInstance('UICorner',{Parent=closeBtn,CornerRadius=UDim.new(0,6)})local closeStroke=createInstance('UIStroke',{Parent=closeBtn,Color=Color3.fromRGB(120,46,48),Thickness=1,Transparency=1,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})local
 closeIcon=createInstance('ImageLabel',{Parent=closeBtn,BackgroundTransparency=1,
-Size=UDim2.new(0,16,0,16),Position=UDim2.new(0.5,0,0.5,0),AnchorPoint=Vector2.
+Size=UDim2.new(0,15,0,15),Position=UDim2.new(0.5,0,0.5,0),AnchorPoint=Vector2.
 new(0.5,0.5)})if _G._nv_lazyFluent then _G._nv_lazyFluent(closeIcon,'clear')end
-closeIcon.ImageColor3=Color3.new(1,1,1)closeIcon.ImageTransparency=0.35
-closeIcon.Size=UDim2.new(0,17,0,17)closeIcon.ZIndex=154 local minBtn=
+closeIcon.ImageColor3=C.DIM closeIcon.ImageTransparency=0.15
+closeIcon.Size=UDim2.new(0,15,0,15)closeIcon.ZIndex=154 closeBtn.MouseEnter:Connect(function()tween(closeBtn,TweenInfo.new(0.14),{BackgroundTransparency=0.1})tween(closeStroke,TweenInfo.new(0.14),{Transparency=0.2})tween(closeIcon,TweenInfo.new(0.14),{ImageColor3=C.DANGER,ImageTransparency=0})end)closeBtn.MouseLeave:Connect(function()tween(closeBtn,TweenInfo.new(0.18),{BackgroundTransparency=1})tween(closeStroke,TweenInfo.new(0.18),{Transparency=1})tween(closeIcon,TweenInfo.new(0.18),{ImageColor3=C.DIM,ImageTransparency=0.15})end)local minBtn=
 createInstance('TextButton',{Parent=bar,Name='MinimizeBtn',Text='',Size=UDim2.
 new(0,BTN,0,BTN),Position=UDim2.new(1,-(CLOSE_RIGHT+BTN+MIN_GAP+BTN),0.5,-BTN/2)
-,BackgroundTransparency=1,BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0,
+,BackgroundTransparency=0.2,BackgroundColor3=C.CARD,BorderSizePixel=0,
 ZIndex=153,AutoButtonColor=false})createInstance('UICorner',{Parent=minBtn,
-CornerRadius=UDim.new(1,0)})local minIcon=createInstance('ImageLabel',{Parent=
-minBtn,BackgroundTransparency=1,Size=UDim2.new(0,16,0,16),Position=UDim2.new(0.5
+CornerRadius=UDim.new(0,6)})local minStroke=createInstance('UIStroke',{Parent=minBtn,Color=C.STROKE,Thickness=1,Transparency=0.3,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})local minIcon=createInstance('ImageLabel',{Parent=
+minBtn,BackgroundTransparency=1,Size=UDim2.new(0,15,0,15),Position=UDim2.new(0.5
 ,0,0.5,0),AnchorPoint=Vector2.new(0.5,0.5)})if _G._nv_lazyFluent then _G.
-_nv_lazyFluent(minIcon,'chevrondown')end minIcon.ImageColor3=Color3.new(1,1,1)
-minIcon.ImageTransparency=0.35 minIcon.Size=UDim2.new(0,16,0,16)minIcon.ZIndex=
-154 local function panelScale()local us=pnl:FindFirstChildOfClass('UIScale')
+_nv_lazyFluent(minIcon,'chevrondown')end minIcon.ImageColor3=C.TEXT
+minIcon.ImageTransparency=0.2 minIcon.Size=UDim2.new(0,15,0,15)minIcon.ZIndex=
+154 minBtn.MouseEnter:Connect(function()tween(minBtn,TweenInfo.new(0.14),{BackgroundColor3=C.ELEVATED,BackgroundTransparency=0.05})tween(minIcon,TweenInfo.new(0.14),{ImageTransparency=0})end)minBtn.MouseLeave:Connect(function()tween(minBtn,TweenInfo.new(0.18),{BackgroundColor3=C.CARD,BackgroundTransparency=0.2})tween(minIcon,TweenInfo.new(0.18),{ImageTransparency=0.2})end) local function panelScale()local us=pnl:FindFirstChildOfClass('UIScale')
 return(us and us.Scale)or 1 end local function viewport()local cam=workspace.
 CurrentCamera return cam and cam.ViewportSize or Vector2.new(1280,720)end
 local function rawPos()local vp=viewport()return pnl.Position.X.Offset+pnl.
@@ -9136,7 +9288,7 @@ createInstance('TextButton',{Parent=tiles,Name='Tile_'..name,Text='',
 AutoButtonColor=false,Position=UDim2.new(x,x>0 and 5 or 0,0,0),Size=UDim2.new(
 width,-5,1,0),BorderSizePixel=0,ClipsDescendants=true,ZIndex=33})_G.
 _nv_pageSurface(button,false)button:FindFirstChildOfClass('UICorner').
-CornerRadius=UDim.new(0,16)local icon=createInstance('ImageLabel',{Parent=button
+CornerRadius=UDim.new(0,6)local icon=createInstance('ImageLabel',{Parent=button
 ,Name='Icon',BackgroundTransparency=1,Icon=id,ImageColor3=Color3.new(1,1,1),
 Position=UDim2.fromOffset(16,28),Size=UDim2.fromOffset(24,24),ZIndex=35})local
 title=text(button,'Title',name,17,C.TEXT,UDim2.fromOffset(52,16),UDim2.new(1,-64
@@ -9441,7 +9593,7 @@ root then return false,'Character not ready'end if#srcHats==0 then return false,
 srcHats[1]local primaryWorldCF=primarySrc.CFrame local plate=createInstance(
 'Part',{Name='NV_HatFlyBaseplate',Anchored=true,CanCollide=true,CanTouch=false,
 CanQuery=false,CastShadow=false,Material=Enum.Material.SmoothPlastic,Color=
-Color3.fromRGB(30,30,34),Transparency=0.45,Size=Vector3.new(220,1,220),CFrame=
+Color3.fromRGB(37,38,42),Transparency=0.45,Size=Vector3.new(220,1,220),CFrame=
 CFrame.new(root.Position.X,-4500,root.Position.Z),Parent=workspace})
 local function cleanClone(src)local clone=src:Clone()clone.Anchored=true clone.
 CanCollide=false clone.CanTouch=false clone.CanQuery=false clone.Massless=true
@@ -9579,10 +9731,10 @@ __DARKLUA_BUNDLE_MODULES.T():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES
 return v.c end end do local function __modImpl()return function(env)local C=env.
 C local _isMobile=env._isMobile local _nvL=env._nvL local _nvN=env._nvN local
 createInstance=env.createInstance local players=env.players local screen=env.
-screen local sfx=env.sfx local tween=env.tween local NotifyContainer=
+screen local sfx=env.sfx local tween=env.tween local okIn,inVec=pcall(function()return game:GetService('GuiService'):GetGuiInset()end)local notifTop=math.max(16,((okIn and typeof(inVec)=='Vector2')and inVec.Y or 0)+8)local NotifyContainer=
 createInstance('Frame',{Parent=screen})NotifyContainer.Name='NotifyContainer'
-NotifyContainer.Size=UDim2.new(0,300,1,-16)NotifyContainer.Position=UDim2.new(1,
--16,0,16)NotifyContainer.AnchorPoint=Vector2.new(1,0)NotifyContainer.
+NotifyContainer.Size=UDim2.new(0,300,1,-(notifTop+16))NotifyContainer.Position=UDim2.new(1,
+-16,0,notifTop)NotifyContainer.AnchorPoint=Vector2.new(1,0)NotifyContainer.
 BackgroundTransparency=1 NotifyContainer.ZIndex=200 if _isMobile then
 createInstance('UIScale',{Parent=NotifyContainer,Scale=0.78})end local
 NotifyLayout=createInstance('UIListLayout',{Parent=NotifyContainer,SortOrder=
@@ -9593,13 +9745,10 @@ if ch:GetAttribute('_nvXNotify')==true then skipX=true end end)if skipX then
 return end if(tonumber(ch.LayoutOrder)or 0)<10000 then _nvNotifSeq=_nvN(
 _nvNotifSeq)+1 ch.LayoutOrder=10000+_nvNotifSeq end end)local _nvToast={list={},
 GAP=10,MAX=4,MIN_W=260,MAX_W=420,TEXT_X=58,PAD_R=18,MS=_isMobile and 0.78 or 1}
-do local T=_nvToast local SUBTLE=Color3.fromRGB(150,150,156)T.SUBTLE=SUBTLE T.ts
-=game:GetService('TextService')T.tints={blue={Color3.fromRGB(13,40,51),Color3.
-fromRGB(64,186,255)},purple={Color3.fromRGB(38,28,62),Color3.fromRGB(168,120,255
-)},teal={Color3.fromRGB(14,46,40),Color3.fromRGB(56,224,186)},orange={Color3.
-fromRGB(62,36,16),Color3.fromRGB(255,150,50)},red={Color3.fromRGB(62,20,24),
-Color3.fromRGB(255,96,96)},yellow={Color3.fromRGB(56,46,12),Color3.fromRGB(245,
-197,66)},gray={Color3.fromRGB(44,44,48),Color3.fromRGB(235,235,238)}}T.cats={{
+do local T=_nvToast local SUBTLE=Color3.fromRGB(146,150,156)T.SUBTLE=SUBTLE T.ts
+=game:GetService('TextService')T.tints={blue={Color3.fromRGB(37,38,42),Color3.fromRGB(209,211,214)},purple={Color3.fromRGB(34,34,39),Color3.fromRGB(209,211,214)},teal={Color3.fromRGB(46,48,53),Color3.fromRGB(255,255,255)},orange={Color3.
+fromRGB(36,36,41),Color3.fromRGB(209,211,214)},red={Color3.fromRGB(46,22,24),
+Color3.fromRGB(232,96,96)},yellow={Color3.fromRGB(36,36,41),Color3.fromRGB(209,211,214)},gray={Color3.fromRGB(37,38,42),Color3.fromRGB(209,211,214)}}T.cats={{
 'red','prohibited',{'error','fail','invalid','not found','couldn','cannot',
 "can't",'unable','denied','missing','kicked','blocked'}},{'purple','note',{
 'music','song','playlist','audio','volume','sound'}},{'teal','discord',{
@@ -9631,11 +9780,9 @@ _nv_stealthParent(s)else pcall(function()s.Parent=game:GetService('CoreGui')end)
 end local h=createInstance('Frame',{Parent=s,Name='Stack',Size=UDim2.fromScale(1
 /T.MS,1/T.MS),BackgroundTransparency=1,BorderSizePixel=0,Active=false})if T.MS~=
 1 then createInstance('UIScale',{Parent=h,Scale=T.MS})end T.sg,T.holder=s,h
-return h end function T.base()local s=1 pcall(function()s=tonumber(_G._getScale
-and _G._getScale())or 1 end)return math.floor(24+52*s+14+0.5)/T.MS end function
-T.accent()local c=_G._nv_themeColor if typeof(c)~='Color3'then return Color3.
-fromRGB(242,242,244),T.tints.gray[1]end local h,s,v=c:ToHSV()return Color3.
-fromHSV(h,math.min(s,0.72),math.max(v,0.9)),Color3.fromHSV(h,math.min(s,0.75),
+return h end function T.base()return 24/T.MS end function
+T.accent()local c=_G._nv_themeColor if typeof(c)~='Color3'then return Color3.fromRGB(209,211,214),Color3.fromRGB(46,48,53)end local h,s,v=c:ToHSV()return Color3.
+fromHSV(h,0,math.max(v,0.88)),Color3.fromHSV(h,0,
 0.24)end function T.width(s,size,font)if s==''then return 0 end local ok,v=
 pcall(function()return T.ts:GetTextSize(s,size,font,Vector2.new(4000,400)).X end
 )return ok and v or#s*size*0.55 end function T.build(spec)local holder=T.gui()
@@ -9656,16 +9803,15 @@ max(58,contentH+24)local top=math.floor((H-contentH)/2)o.W,o.H=W,H local f=
 createInstance('CanvasGroup',{Name='Toast',AnchorPoint=Vector2.new(0.5,1),
 BackgroundTransparency=1,BorderSizePixel=0,GroupTransparency=1,ZIndex=10,Size=
 UDim2.fromOffset(math.min(W,132),30),Position=UDim2.new(0.5,0,1,-(T.base()-46)),
-Parent=holder})_G._nv_glass(f,15)if _G._nv_themeToast then pcall(_G.
+Parent=holder})_G._nv_glass(f,14)if _G._nv_themeToast then pcall(_G.
 _nv_themeToast,f)end o.frame=f o.corners={}for _,d in f:GetDescendants()do if d:
 IsA('UICorner')then table.insert(o.corners,d)end end local b=createInstance(
 'CanvasGroup',{Parent=f,Name='Content',BackgroundTransparency=1,BorderSizePixel=
 0,ZIndex=5,AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),
 Size=UDim2.fromOffset(W,H),GroupTransparency=1})o.body=b local tint=T.tints[spec
-.tint or'gray']or T.tints.gray local tile=createInstance('Frame',{Parent=b,Name=
+.tint or'gray']or T.tints.gray local isErr=(spec.tint=='red')local edgeBar=createInstance('Frame',{Parent=b,Name='ScarsToastEdge',AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,0,0.5,0),Size=UDim2.fromOffset(2,math.max(18,H-20)),BackgroundColor3=isErr and Color3.fromRGB(232,96,96)or Color3.fromRGB(209,211,214),BackgroundTransparency=isErr and 0.05 or 0.3,BorderSizePixel=0,ZIndex=8})edgeBar:SetAttribute('NvNoTone',true)createInstance('UICorner',{Parent=edgeBar,CornerRadius=UDim.new(1,0)})if _G._scars and not spec.closable and not actions then _G._scars.makeMark(b,{size=12,anchor=Vector2.new(1,1),position=UDim2.new(1,-10,1,-8),transparency=0.55,zIndex=7})end local tile=createInstance('Frame',{Parent=b,Name=
 'Tile',Size=UDim2.fromOffset(34,34),Position=UDim2.fromOffset(12,math.floor((H-
-34)/2)),BackgroundColor3=tint[1],BorderSizePixel=0,ZIndex=6})createInstance(
-'UICorner',{Parent=tile,CornerRadius=UDim.new(1,0)})local rim=createInstance(
+34)/2)),BackgroundColor3=isErr and Color3.fromRGB(46,22,24)or Color3.fromRGB(46,48,53),BorderSizePixel=0,ZIndex=6})createInstance('UICorner',{Parent=tile,CornerRadius=UDim.new(0,6)})local rim=createInstance(
 'UIStroke',{Parent=tile,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3
 .new(1,1,1),Transparency=0.9,Thickness=1})local img=createInstance('ImageLabel',
 {Parent=tile,BackgroundTransparency=1,AnchorPoint=Vector2.new(0.5,0.5),Position=
@@ -9765,7 +9911,7 @@ end end table.insert(T.list,at,o)while#T.list>T.MAX do T.dismiss(T.list[#T.list]
 )end T.layout()tween(o.frame,TweenInfo.new(0.55,Enum.EasingStyle.Back,Enum.
 EasingDirection.Out),{Size=UDim2.fromOffset(o.W,o.H)})for _,c in o.corners do
 tween(c,TweenInfo.new(0.45,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{
-CornerRadius=UDim.new(0,20)})end task.delay(0.12,function()if o.gone then return
+CornerRadius=UDim.new(0,6)})end task.delay(0.12,function()if o.gone then return
 end tween(o.body,TweenInfo.new(0.32,Enum.EasingStyle.Quint,Enum.EasingDirection.
 Out),{GroupTransparency=0})end)end function T.dismiss(o)if not o or o.gone then
 return end o.gone=true for i=#T.list,1,-1 do if T.list[i]==o then table.remove(T
@@ -9778,7 +9924,7 @@ EasingStyle.Quint,Enum.EasingDirection.In),{Size=UDim2.fromOffset(math.min(o.W,
 120),28),Position=UDim2.new(0.5,0,1,-y)})tween(f,TweenInfo.new(0.28,Enum.
 EasingStyle.Quad,Enum.EasingDirection.In,0,false,0.08),{GroupTransparency=1})for
 _,c in o.corners do tween(c,TweenInfo.new(0.3,Enum.EasingStyle.Quint,Enum.
-EasingDirection.In),{CornerRadius=UDim.new(0,14)})end task.delay(0.42,function()
+EasingDirection.In),{CornerRadius=UDim.new(0,6)})end task.delay(0.42,function()
 _nvL.discard(f)end)end function T.run(o,duration)task.spawn(function()local left
 =duration while left>0 and not o.gone do local dt=task.wait()if not o.hovered
 then left=left-dt end if o.bar and o.bar.Parent then o.bar.Size=UDim2.fromScale(
@@ -9960,7 +10106,7 @@ createInstance('Frame',{Parent=screen,Name='GameDetection',AnchorPoint=Vector2.
 new(0.5,0),Position=UDim2.new(0.5,0,0,120),Size=UDim2.new(0,PILL_W,0,0),
 BackgroundColor3=C.CARD,BackgroundTransparency=1,BorderSizePixel=0,
 ClipsDescendants=true,ZIndex=250})local pCorner=createInstance('UICorner',{
-Parent=prompt,CornerRadius=UDim.new(0,9)})local stroke=createInstance('UIStroke'
+Parent=prompt,CornerRadius=UDim.new(0,6)})local stroke=createInstance('UIStroke'
 ,{Parent=prompt,Color=C.STROKE,Thickness=1,Transparency=1})local shadow=
 createInstance('ImageLabel',{Parent=prompt,Name='Shadow',BackgroundTransparency=
 1,Position=UDim2.new(0,-18,0,-18),Size=UDim2.new(1,36,1,36),Image=
@@ -9989,7 +10135,7 @@ createInstance('TextButton',{Parent=prompt,Name='Run',AnchorPoint=Vector2.new(0,
 BackgroundColor3=C.ACCENT,BackgroundTransparency=1,AutoButtonColor=false,
 BorderSizePixel=0,Font=Enum.Font.GothamBold,TextSize=13,Text='Run Script',
 TextColor3=C.TEXT,TextTransparency=1,ZIndex=253})createInstance('UICorner',{
-Parent=runBtn,CornerRadius=UDim.new(0,9)})local closeBtn=createInstance(
+Parent=runBtn,CornerRadius=UDim.new(0,6)})local closeBtn=createInstance(
 'TextButton',{Parent=prompt,Name='Close',Text='',AnchorPoint=Vector2.new(1,0),
 Position=UDim2.new(1,-14,0,12),Size=UDim2.new(0,22,0,22),BackgroundTransparency=
 1,AutoButtonColor=false,BorderSizePixel=0,ZIndex=253})local closeIcon=
@@ -10023,7 +10169,7 @@ if acted or closed then return end acted=true runBtn.AutoButtonColor=false
 runBtn.Text='Loading...'closeBtn.Active=false _nvL.notify('Game Detection',
 'Running script for '..gameName..'...',4)task.spawn(function()local ok,err=
 pcall(onRun)if ok then runBtn.Text='Loaded'tween(runBtn,TweenInfo.new(0.2),{
-BackgroundColor3=Color3.fromRGB(46,160,67),BackgroundTransparency=0.15})else
+BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=0.15})else
 runBtn.Text='Failed'tween(runBtn,TweenInfo.new(0.2),{BackgroundColor3=C.DANGER,
 BackgroundTransparency=0.15})_nvL.notify('Game Detection',
 'Failed to run script: '..tostring(err),8)end task.wait(0.9)closeDetection()end)
@@ -10038,10 +10184,10 @@ new(1,Enum.EasingStyle.Exponential),{Position=UDim2.new(0.5,0,0,150)})task.wait(
 1)if closed then return end tween(prompt,TweenInfo.new(0.7,Enum.EasingStyle.
 Quint),{Size=UDim2.new(0,CARD_W,0,CARD_H)})tween(prompt,TweenInfo.new(1,Enum.
 EasingStyle.Exponential),{Position=UDim2.new(0.5,0,0,200)})tween(pCorner,
-TweenInfo.new(1,Enum.EasingStyle.Exponential),{CornerRadius=UDim.new(0,13)})
+TweenInfo.new(1,Enum.EasingStyle.Exponential),{CornerRadius=UDim.new(0,6)})
 tween(thumb,TweenInfo.new(1,Enum.EasingStyle.Exponential),{Size=UDim2.new(0,126,
 0,126)})tween(thumbCorner,TweenInfo.new(1,Enum.EasingStyle.Exponential),{
-CornerRadius=UDim.new(0,12)})tween(thumbStroke,TweenInfo.new(0.8,Enum.
+CornerRadius=UDim.new(0,6)})tween(thumbStroke,TweenInfo.new(0.8,Enum.
 EasingStyle.Quint),{Transparency=0.78})tween(title,TweenInfo.new(1,Enum.
 EasingStyle.Exponential),{Position=UDim2.new(0,TITLE_X,0.34,0)})task.wait(0.3)if
 closed then return end tween(subtitle,TweenInfo.new(0.6,Enum.EasingStyle.Quint),
@@ -10123,17 +10269,14 @@ stopDrag()end end)end end function __DARKLUA_BUNDLE_MODULES.W():typeof(
 __modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.W if not v then v={c=
 __modImpl()}__DARKLUA_BUNDLE_MODULES.cache.W=v end return v.c end end do
 local function __modImpl()return function(env)local C=env.C local createInstance
-=env.createInstance local tween=env.tween local P={}local WHITE,INK=Color3.
-fromRGB(242,242,244),Color3.fromRGB(18,18,20)local SUBTLE=Color3.fromRGB(150,150
-,156)local QUICK=TweenInfo.new(0.22,Enum.EasingStyle.Quint,Enum.EasingDirection.
+=env.createInstance local tween=env.tween local P={}local WHITE,INK=Color3.fromRGB(255,255,255),Color3.fromRGB(23,24,27)local SUBTLE=Color3.fromRGB(146,150,156)local QUICK=TweenInfo.new(0.22,Enum.EasingStyle.Quint,Enum.EasingDirection.
 Out)P.WHITE,P.INK,P.SUBTLE,P.QUICK,P.PAD=WHITE,INK,SUBTLE,QUICK,18 P.TINT={blue=
-{Color3.fromRGB(13,40,51),Color3.fromRGB(64,186,255)},purple={Color3.fromRGB(38,
-28,62),Color3.fromRGB(168,120,255)},teal={Color3.fromRGB(14,46,40),Color3.
-fromRGB(56,224,186)},orange={Color3.fromRGB(62,36,16),Color3.fromRGB(255,150,50)
+{Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},purple={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},teal={Color3.fromRGB(37,38,42),Color3.
+fromRGB(255,255,255)},orange={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)
 },red={Color3.fromRGB(62,20,24),Color3.fromRGB(255,96,96)},yellow={Color3.
-fromRGB(56,46,12),Color3.fromRGB(245,197,66)},gray={Color3.fromRGB(46,46,49),C.
+fromRGB(37,38,42),Color3.fromRGB(255,255,255)},gray={Color3.fromRGB(46,46,49),C.
 TEXT}}local function round(o,r)local c=o:FindFirstChildOfClass('UICorner')or
-createInstance('UICorner',{Parent=o})c.CornerRadius=r and UDim.new(0,r)or UDim.
+createInstance('UICorner',{Parent=o})c.CornerRadius=r and UDim.new(0,_G._nv_sq(r))or UDim.
 new(1,0)return c end P.round=round function P.text(parent,value,font,size,color,
 x,y,w,h,align)local l=createInstance('TextLabel',{Parent=parent,
 BackgroundTransparency=1,BorderSizePixel=0,Font=font,TextSize=size,TextColor3=
@@ -10262,7 +10405,7 @@ field.Text)local n=math.min(#found,3)for i=1,n do local p=found[i].p local row=K
 FindFirstChild('Tile')local img=tile and tile:FindFirstChildWhichIsA(
 'ImageLabel')if img then img.Position=UDim2.new()img.Size=UDim2.fromScale(1,1)
 img.ImageColor3=Color3.new(1,1,1)createInstance('UICorner',{Parent=img,
-CornerRadius=UDim.new(0,9)})_G._nv_setIcon(img,
+CornerRadius=UDim.new(0,6)})_G._nv_setIcon(img,
 'rbxthumb://type=AvatarHeadShot&id='..p.UserId..'&w=48&h=48')end row.
 MouseButton1Click:Connect(function()api.choose(p)end)end layout(n)end field:
 GetPropertyChangedSignal('Text'):Connect(function()if UI.quiet then return end
@@ -10294,14 +10437,14 @@ Character)end})_cs.fbPanel=api.panel _cs.fbPaint=api.paint _cs.fbStopNow=api.
 stop return _cs.fbPanel end local function styleSliderLikeReanim(handle)if not
 handle or not handle.card then return end local card=handle.card local function
 apply()card.BackgroundColor3=C.PANEL card.BackgroundTransparency=0 local cr=card
-:FindFirstChildOfClass('UICorner')if cr then cr.CornerRadius=UDim.new(0,14)end
+:FindFirstChildOfClass('UICorner')if cr then cr.CornerRadius=UDim.new(0,6)end
 if handle.stroke then handle.stroke.Enabled=true handle.stroke.Color=C.STROKE
 handle.stroke.Thickness=1 handle.stroke.Transparency=0.45 handle.stroke.
 ApplyStrokeMode=Enum.ApplyStrokeMode.Border end local ov=card:FindFirstChild(
 'PanelOverlay')if not ov then ov=createInstance('Frame',{Name='PanelOverlay',
 BackgroundColor3=C.OVERLAY,BackgroundTransparency=0.55,BorderSizePixel=0,Size=
 UDim2.new(1,0,1,0),ZIndex=math.max(1,card.ZIndex)})createInstance('UICorner',{
-Parent=ov,CornerRadius=UDim.new(0,14)})ov.Parent=card else ov.BackgroundColor3=C
+Parent=ov,CornerRadius=UDim.new(0,6)})ov.Parent=card else ov.BackgroundColor3=C
 .OVERLAY ov.BackgroundTransparency=0.55 end if not card:FindFirstChild(
 'BlueCornerGlow')and _G._nv_addBlueCornerGlow then _G._nv_addBlueCornerGlow(card
 ,14,card.ZIndex)end end apply()task.defer(apply)task.delay(0.5,apply)end _cs.
@@ -10596,7 +10739,7 @@ TINT.gray[1],Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.SUB,Text=
 invCurrentKey and invCurrentKey.Name or'None',TextXAlignment=Enum.TextXAlignment
 .Center,TextTruncate=Enum.TextTruncate.AtEnd,AutoButtonColor=false,
 BorderSizePixel=0,ZIndex=157})createInstance('UICorner',{Parent=invKbBtn,
-CornerRadius=UDim.new(0,14)})do local rim=createInstance('UIStroke',{Parent=
+CornerRadius=UDim.new(0,6)})do local rim=createInstance('UIStroke',{Parent=
 invKbBtn,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3.new(1,1,1),
 Transparency=0.9,Thickness=1})end _cs.nvPop.press(invKbBtn)invKbBtn.
 MouseButton1Click:Connect(function()if invListeningKey then return end
@@ -10623,8 +10766,7 @@ gpPanel,'GAMEPASS',function()gpPanel.Visible=false end)_cs.makePanelDraggable(
 gpPanel,gpBar)local CTRL_Y=46 local CTRL_H=28 local countChip=createInstance(
 'Frame',{Parent=gpPanel,BackgroundColor3=C.CARD,BackgroundTransparency=0.6,
 BorderSizePixel=0,Position=UDim2.new(0,12,0,CTRL_Y),Size=UDim2.new(0,140,0,
-CTRL_H),ZIndex=152})createInstance('UICorner',{Parent=countChip,CornerRadius=
-UDim.new(0,10)})local cStroke=createInstance('UIStroke',{Parent=countChip,Color=
+CTRL_H),ZIndex=152})createInstance('UICorner',{Parent=countChip,CornerRadius=UDim.new(0,6)})local cStroke=createInstance('UIStroke',{Parent=countChip,Color=
 C.DIV,Thickness=1,Transparency=0.5})local countDot=createInstance('Frame',{
 Parent=countChip,Size=UDim2.new(0,6,0,6),AnchorPoint=Vector2.new(0,0.5),Position
 =UDim2.new(0,10,0.5,0),BackgroundColor3=C.DIV,BorderSizePixel=0,ZIndex=153})
@@ -10638,7 +10780,7 @@ UDim2.new(0,160,0,CTRL_Y),BackgroundColor3=C.CARD,BackgroundTransparency=0.6,
 Font=Enum.Font.GothamSemibold,TextSize=11,TextColor3=C.TEXT,
 TextStrokeTransparency=1,PlaceholderColor3=C.DIM,PlaceholderText='100',Text=
 tostring(autoSpeed),ClearTextOnFocus=false,BorderSizePixel=0,ZIndex=152})
-createInstance('UICorner',{Parent=setBtn,CornerRadius=UDim.new(0,10)})setBtn:
+createInstance('UICorner',{Parent=setBtn,CornerRadius=UDim.new(0,6)})setBtn:
 GetPropertyChangedSignal('Text'):Connect(function()local stripped=setBtn.Text:
 gsub('%D',''):sub(1,4)if stripped~=setBtn.Text then setBtn.Text=stripped end end
 )setBtn.FocusLost:Connect(function()local v=tonumber(setBtn.Text)if v and v>=1
@@ -10648,13 +10790,12 @@ setBtn.Text=tostring(autoSpeed)end end)local stopAllBtn=createInstance(
 new(1,0),Position=UDim2.new(1,-96,0,CTRL_Y),BackgroundColor3=C.CARD,
 BackgroundTransparency=0.6,Font=Enum.Font.GothamBold,TextSize=11,TextColor3=C.
 SUB,TextStrokeTransparency=1,Text='Stop',AutoButtonColor=false,BorderSizePixel=0
-,ZIndex=152})createInstance('UICorner',{Parent=stopAllBtn,CornerRadius=UDim.new(
-0,10)})local clearBtn=createInstance('TextButton',{Parent=gpPanel,Size=UDim2.
+,ZIndex=152})createInstance('UICorner',{Parent=stopAllBtn,CornerRadius=UDim.new(0,6)})local clearBtn=createInstance('TextButton',{Parent=gpPanel,Size=UDim2.
 new(0,72,0,CTRL_H),AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-14,0,
 CTRL_Y),BackgroundColor3=C.CARD,BackgroundTransparency=0.6,Font=Enum.Font.
 GothamBold,TextSize=11,TextColor3=C.SUB,TextStrokeTransparency=1,Text='Clear',
 AutoButtonColor=false,BorderSizePixel=0,ZIndex=152})createInstance('UICorner',{
-Parent=clearBtn,CornerRadius=UDim.new(0,10)})do local div=createInstance('Frame'
+Parent=clearBtn,CornerRadius=UDim.new(0,6)})do local div=createInstance('Frame'
 ,{Parent=gpPanel,BackgroundColor3=C.DIV,BorderSizePixel=0,BackgroundTransparency
 =0,Position=UDim2.new(0,12,0,CTRL_Y+CTRL_H+6),Size=UDim2.new(1,-24,0,1),Visible=
 false,ZIndex=152})local dg=createInstance('UIGradient',{Parent=div,Transparency=
@@ -10664,7 +10805,7 @@ new(0.15,0),NumberSequenceKeypoint.new(0.85,0),NumberSequenceKeypoint.new(1,0.8)
 createInstance('Frame',{Parent=gpPanel,BackgroundColor3=C.BG,
 BackgroundTransparency=0.6,BorderSizePixel=0,Position=UDim2.new(0,12,0,SCROLL_Y)
 ,Size=UDim2.new(1,-24,0,PANEL_H-SCROLL_Y-10),ClipsDescendants=true,ZIndex=152})
-createInstance('UICorner',{Parent=scrollBox,CornerRadius=UDim.new(0,10)})local
+createInstance('UICorner',{Parent=scrollBox,CornerRadius=UDim.new(0,6)})local
 sbStroke=createInstance('UIStroke',{Parent=scrollBox,Color=C.DIV,Thickness=1,
 Transparency=0.6})local scroll=createInstance('ScrollingFrame',{Parent=scrollBox
 ,Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,ScrollBarThickness=0,
@@ -10704,7 +10845,7 @@ suppressCtr>0 then return end setEmpty(false)local ENTRY_H=44 local badgeCol=
 TYPE_COL[signalType]or C.ACCENT local entry=createInstance('Frame',{Parent=
 scroll,Size=UDim2.new(1,-8,0,ENTRY_H),BackgroundColor3=C.CARD,
 BackgroundTransparency=1,BorderSizePixel=0,LayoutOrder=-eventCount,ZIndex=153})
-createInstance('UICorner',{Parent=entry,CornerRadius=UDim.new(0,10)})tween(entry
+createInstance('UICorner',{Parent=entry,CornerRadius=UDim.new(0,6)})tween(entry
 ,TweenInfo.new(0.18),{BackgroundTransparency=0.6})local badge=createInstance(
 'Frame',{Parent=entry,Size=UDim2.new(0,70,0,22),AnchorPoint=Vector2.new(0,0.5),
 Position=UDim2.new(0,10,0.5,0),BackgroundColor3=badgeCol,BackgroundTransparency=
@@ -10727,7 +10868,7 @@ local BTN_W,BTN_H=50,26 local function makeBtn(text,xOff)local b=createInstance(
 new(1,0.5),Position=UDim2.new(1,xOff,0.5,0),BackgroundColor3=C.BG,
 BackgroundTransparency=0,Font=Enum.Font.GothamBold,TextSize=10,TextColor3=C.SUB,
 TextStrokeTransparency=1,Text=text,AutoButtonColor=false,BorderSizePixel=0,
-ZIndex=155})createInstance('UICorner',{Parent=b,CornerRadius=UDim.new(0,10)})
+ZIndex=155})createInstance('UICorner',{Parent=b,CornerRadius=UDim.new(0,6)})
 return b end local copyBtn=makeBtn('Copy',-8)local autoBtn=makeBtn('Auto',-64)
 local runBtn=makeBtn('Run',-120)copyBtn.MouseButton1Click:Connect(function()
 pcall(setclipboard,tostring(id))copyBtn.Text='Copied!'copyBtn.TextColor3=C.
@@ -12348,7 +12489,7 @@ Visible=false end)_RS.reanimBar=reanimBar local STATUS_Y=54 local statusChip=
 createInstance('Frame',{Parent=_G._reanimPanel,Name='Status',Size=UDim2.new(1,-
 164,0,32),Position=UDim2.new(0,16,0,STATUS_Y),BackgroundColor3=C.CARD,
 BackgroundTransparency=1,BorderSizePixel=0,Active=false,ZIndex=152})
-createInstance('UICorner',{Parent=statusChip,CornerRadius=UDim.new(0,10)})local
+createInstance('UICorner',{Parent=statusChip,CornerRadius=UDim.new(0,6)})local
 statusStroke=createInstance('UIStroke',{Parent=statusChip,Color=C.DIV,Thickness=
 1,Transparency=1})_RS.reanimStatusDot=createInstance('Frame',{Parent=statusChip,
 Size=UDim2.new(0,6,0,6),Position=UDim2.new(0,10,0.5,0),AnchorPoint=Vector2.new(0
@@ -12364,8 +12505,7 @@ new(1,0),Position=UDim2.new(1,-16,0,STATUS_Y),BackgroundColor3=C.CARD,
 BackgroundTransparency=0.6,BorderSizePixel=0,Font=Enum.Font.GothamBold,TextSize=
 13,TextColor3=C.TEXT,Text='Reanimate',AutoButtonColor=false,Active=true})pcall(
 function()_RS.reanimToggleBtn.Interactable=true end)_RS.reanimToggleBtn.ZIndex=
-200 createInstance('UICorner',{Parent=_RS.reanimToggleBtn,CornerRadius=UDim.new(
-0,10)})_RS.reanimActive=false _RS.reanimLastUsed=0 _RS.reanimGeneration=_RS.
+200 createInstance('UICorner',{Parent=_RS.reanimToggleBtn,CornerRadius=UDim.new(0,6)})_RS.reanimActive=false _RS.reanimLastUsed=0 _RS.reanimGeneration=_RS.
 reanimGeneration or 0 _RS.reanimToggleBtn.MouseEnter:Connect(function()tween(_RS
 .reanimToggleBtn,TweenInfo.new(0.22,Enum.EasingStyle.Quint),{
 BackgroundTransparency=0.45})end)_RS.reanimToggleBtn.MouseLeave:Connect(function
@@ -12383,7 +12523,7 @@ _G._reanimAPI.reanimate(true)end)if _RS.applyTrickPrefs then _RS.
 applyTrickPrefs()end _RS.reanimToggleBtn.Text='Stop Reanim'_RS.reanimToggleBtn.
 BackgroundColor3=C.CARD _RS.reanimStatusLbl.Text='Status: Active'if _RS.
 reanimStatusDot then tween(_RS.reanimStatusDot,TweenInfo.new(0.2),{
-BackgroundColor3=Color3.fromRGB(80,210,100)})end _nvL.notify('Reanim',
+BackgroundColor3=Color3.fromRGB(255,255,255)})end _nvL.notify('Reanim',
 'Reanimated')_RS.manualOverride=false if _RS.startStateLoop then _RS.
 startStateLoop()end else _RS.syncOn=false _RS.syncPaired,_RS.syncPairLate=false,
 false _RS.reanimGeneration=(_RS.reanimGeneration or 0)+1 pcall(function()if _RS.
@@ -12418,15 +12558,14 @@ new(0.15,0),NumberSequenceKeypoint.new(0.85,0),NumberSequenceKeypoint.new(1,0.8)
 })})end local TAB_Y=96 local TAB_H=34 local tabBar=createInstance('Frame',{
 Parent=_G._reanimPanel,BackgroundColor3=C.CARD,BackgroundTransparency=0.6,
 BorderSizePixel=0,Position=UDim2.new(0,16,0,TAB_Y),Size=UDim2.new(1,-32,0,TAB_H)
-,ZIndex=152})createInstance('UICorner',{Parent=tabBar,CornerRadius=UDim.new(0,10
-)})local tabStroke=createInstance('UIStroke',{Parent=tabBar,Color=C.DIV,
+,ZIndex=152})createInstance('UICorner',{Parent=tabBar,CornerRadius=UDim.new(0,6)})local tabStroke=createInstance('UIStroke',{Parent=tabBar,Color=C.DIV,
 Thickness=1,Transparency=0.55})tabBar.Name='Categories'tabBar.
 BackgroundTransparency=1 tabStroke.Transparency=1 local _TAB_ACT_W=1/7 local
 _TAB_INACT_W=1/7 local _TAB_PAD=3 local tabPill=createInstance('Frame',{Parent=
 tabBar,BackgroundColor3=Color3.fromRGB(48,48,48),BackgroundTransparency=0.2,
 BorderSizePixel=0,Position=UDim2.new(0,_TAB_PAD,0,_TAB_PAD),Size=UDim2.new(
 _TAB_ACT_W,-_TAB_PAD*2,1,-_TAB_PAD*2),ZIndex=154})createInstance('UICorner',{
-Parent=tabPill,CornerRadius=UDim.new(0,8)})do local ICONS_MAP={Global='globe',
+Parent=tabPill,CornerRadius=UDim.new(0,6)})do local ICONS_MAP={Global='globe',
 Custom='fingerprint',Favs='star',States='person',Play='move',Record='camera',
 Live='live'}local LABEL_W={Global=42,Custom=44,Favs=28,States=40,Play=28,Record=
 36,Live=26}_RS.tabIconRefs={}_RS.tabBtns={}local function makeTab(label)local
@@ -12464,8 +12603,7 @@ MouseButton1Click:Connect(function()_RS.setTab('live')end)local SEARCH_Y=TAB_Y+
 TAB_H+8 do local reanimSearchCard=createInstance('Frame',{Parent=_G._reanimPanel
 ,BackgroundColor3=C.CARD,Name='Search',BackgroundTransparency=0.24,
 BorderSizePixel=0,Position=UDim2.new(0,16,0,SEARCH_Y),Size=UDim2.new(1,-32,0,38)
-,ZIndex=152})createInstance('UICorner',{Parent=reanimSearchCard,CornerRadius=
-UDim.new(0,10)})local reanimSearchStroke=createInstance('UIStroke',{Parent=
+,ZIndex=152})createInstance('UICorner',{Parent=reanimSearchCard,CornerRadius=UDim.new(0,6)})local reanimSearchStroke=createInstance('UIStroke',{Parent=
 reanimSearchCard,Color=C.DIV,Thickness=1,Transparency=0.5})_RS.reanimSearchBox=
 createInstance('TextBox',{Parent=reanimSearchCard,BackgroundTransparency=1,
 Position=UDim2.new(0,12,0,0),Size=UDim2.new(1,-24,1,0),Font=Enum.Font.
@@ -12480,7 +12618,7 @@ SEARCH_Y+38+10 _RS.SLIDER_H=57 local reanimScrollBox=createInstance('Frame',{
 Parent=_G._reanimPanel,BackgroundColor3=C.BG,Name='Library',
 BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.new(0,16,0,SCROLL_Y),
 Size=UDim2.new(1,-32,1,-(SCROLL_Y+64)),ZIndex=152,ClipsDescendants=true})
-createInstance('UICorner',{Parent=reanimScrollBox,CornerRadius=UDim.new(0,10)})
+createInstance('UICorner',{Parent=reanimScrollBox,CornerRadius=UDim.new(0,6)})
 local rsbStroke=createInstance('UIStroke',{Parent=reanimScrollBox,Color=C.DIV,
 Thickness=1,Transparency=1})_RS.reanimScrollBox=reanimScrollBox _RS.reanimScroll
 =createInstance('ScrollingFrame',{Parent=reanimScrollBox,Position=UDim2.new(0,0,
@@ -12490,13 +12628,13 @@ CanvasSize=UDim2.new(0,0,0,0),ZIndex=153})local STATES_Y=SEARCH_Y local
 statesBar=createInstance('Frame',{Parent=_G._reanimPanel,BackgroundColor3=C.CARD
 ,BackgroundTransparency=0.6,BorderSizePixel=0,Position=UDim2.new(0,16,0,STATES_Y
 ),Size=UDim2.new(1,-32,0,TAB_H),ZIndex=152,Visible=false})createInstance(
-'UICorner',{Parent=statesBar,CornerRadius=UDim.new(0,10)})if _G.
+'UICorner',{Parent=statesBar,CornerRadius=UDim.new(0,6)})if _G.
 _nv_addBlendedShine then pcall(_G._nv_addBlendedShine,statesBar,10,153)end local
 statesBarStroke=createInstance('UIStroke',{Parent=statesBar,Color=C.DIV,
 Thickness=1,Transparency=0.55})local statesPill=createInstance('Frame',{Parent=
 statesBar,BackgroundColor3=C.CARD,BackgroundTransparency=0.6,BorderSizePixel=0,
 Position=UDim2.new(0,2,0,2),Size=UDim2.new(0.333,-4,1,-4),ZIndex=153})
-createInstance('UICorner',{Parent=statesPill,CornerRadius=UDim.new(0,10)})local
+createInstance('UICorner',{Parent=statesPill,CornerRadius=UDim.new(0,6)})local
 statesPillStroke=createInstance('UIStroke',{Parent=statesPill,Color=C.DIV,
 Thickness=1,Transparency=0.6})_RS.statesPill=statesPill local function
 makeStateBtn(label,posX)local btn=createInstance('TextButton',{Parent=statesBar,
@@ -12508,14 +12646,13 @@ stateJumpBtn=makeStateBtn('Jump',0.667)_RS.activeState=nil local SUBSTATES_Y=
 STATES_Y+TAB_H+8 local subStatesBar=createInstance('Frame',{Parent=_G.
 _reanimPanel,BackgroundColor3=C.CARD,BackgroundTransparency=0.6,BorderSizePixel=
 0,Position=UDim2.new(0,16,0,SUBSTATES_Y),Size=UDim2.new(1,-32,0,TAB_H),ZIndex=
-152,Visible=false})createInstance('UICorner',{Parent=subStatesBar,CornerRadius=
-UDim.new(0,10)})if _G._nv_addBlendedShine then pcall(_G._nv_addBlendedShine,
+152,Visible=false})createInstance('UICorner',{Parent=subStatesBar,CornerRadius=UDim.new(0,6)})if _G._nv_addBlendedShine then pcall(_G._nv_addBlendedShine,
 subStatesBar,10,153)end local subStatesBarStroke=createInstance('UIStroke',{
 Parent=subStatesBar,Color=C.DIV,Thickness=1,Transparency=0.55})local
 subStatesPill=createInstance('Frame',{Parent=subStatesBar,BackgroundColor3=C.
 CARD,BackgroundTransparency=0.6,BorderSizePixel=0,Position=UDim2.new(0,2,0,2),
 Size=UDim2.new(0.5,-4,1,-4),ZIndex=153})createInstance('UICorner',{Parent=
-subStatesPill,CornerRadius=UDim.new(0,10)})local subStatesPillStroke=
+subStatesPill,CornerRadius=UDim.new(0,6)})local subStatesPillStroke=
 createInstance('UIStroke',{Parent=subStatesPill,Color=C.DIV,Thickness=1,
 Transparency=0.6})_RS.subStatesPill=subStatesPill local function makeSubStateBtn
 (label,posX)local btn=createInstance('TextButton',{Parent=subStatesBar,
@@ -12579,7 +12716,7 @@ statesBar=statesBar _RS.subStatesBar=subStatesBar do local statesSearchCard=
 createInstance('Frame',{Parent=_G._reanimPanel,BackgroundColor3=C.CARD,
 BackgroundTransparency=0.6,BorderSizePixel=0,Position=UDim2.new(0,16,0,0),Size=
 UDim2.new(1,-32,0,28),ZIndex=152,Visible=false})createInstance('UICorner',{
-Parent=statesSearchCard,CornerRadius=UDim.new(0,10)})local ssStroke=
+Parent=statesSearchCard,CornerRadius=UDim.new(0,6)})local ssStroke=
 createInstance('UIStroke',{Parent=statesSearchCard,Color=C.DIV,Thickness=1,
 Transparency=0.5})if _G._nv_addBlendedShine then pcall(_G._nv_addBlendedShine,
 statesSearchCard,10,153)end local statesSearchBox=createInstance('TextBox',{
@@ -12737,7 +12874,7 @@ Position=UDim2.new(0,16,0,SEARCH_Y),Size=UDim2.new(1,-32,1,-(SEARCH_Y+8)),ZIndex
 createInstance('Frame',{Parent=playPane,Name='PlaybackSurface',BackgroundColor3=
 C.CARD,BackgroundTransparency=0.6,BorderSizePixel=0,Position=UDim2.new(0,0,0,0),
 Size=UDim2.new(1,0,1,0),ZIndex=153})createInstance('UICorner',{Parent=playCard,
-CornerRadius=UDim.new(0,10)})local playStroke=createInstance('UIStroke',{Parent=
+CornerRadius=UDim.new(0,6)})local playStroke=createInstance('UIStroke',{Parent=
 playCard,Color=C.DIV,Thickness=1,Transparency=0.55})_G._nv_addBlueCornerGlow(
 playCard,10,153,215)if _G._nv_addBlendedShine then pcall(_G._nv_addBlendedShine,
 playCard,10,154)end local KEY_SHORT={RightAlt='RAlt',LeftAlt='LAlt',RightControl
@@ -12774,7 +12911,7 @@ TextColor3=C.TEXT,Text=label,ZIndex=155})local badge=createInstance('Frame',{
 Parent=row,AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-16,0.5,0),Size=
 UDim2.new(0,52,0,22),BackgroundColor3=C.CARD,BackgroundTransparency=0.5,
 BorderSizePixel=0,ZIndex=155})createInstance('UICorner',{Parent=badge,
-CornerRadius=UDim.new(0,10)})local badgeStroke=createInstance('UIStroke',{Parent
+CornerRadius=UDim.new(0,6)})local badgeStroke=createInstance('UIStroke',{Parent
 =badge,Color=C.DIV,Thickness=1,Transparency=0.55})local badgeLbl=createInstance(
 'TextLabel',{Parent=badge,BackgroundTransparency=1,Size=UDim2.new(1,0,1,0),Font=
 Enum.Font.GothamBold,TextSize=10,TextColor3=C.SUB,Text=shortKey(_RS.playBinds[
@@ -12812,7 +12949,7 @@ recordPane local recordCard=createInstance('Frame',{Parent=recordPane,Name=
 'RecordingSurface',BackgroundColor3=C.CARD,BackgroundTransparency=0.6,
 BorderSizePixel=0,Position=UDim2.new(0,0,0,0),Size=UDim2.new(1,0,1,0),ZIndex=153
 ,ClipsDescendants=false})createInstance('UICorner',{Parent=recordCard,
-CornerRadius=UDim.new(0,10)})local recordStroke=createInstance('UIStroke',{
+CornerRadius=UDim.new(0,6)})local recordStroke=createInstance('UIStroke',{
 Parent=recordCard,Color=C.DIV,Thickness=1,Transparency=0.55})if _G.
 _nv_addBlueCornerGlow then _G._nv_addBlueCornerGlow(recordCard,10,153,215)end if
 _G._nv_addBlendedShine then pcall(_G._nv_addBlendedShine,recordCard,10,154)end
@@ -12820,7 +12957,7 @@ local recBtn=createInstance('Frame',{Parent=recordCard,Name='RecordAction',
 AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-68,0,26),Size=UDim2.
 fromOffset(70,28),BackgroundColor3=C.CARD,BackgroundTransparency=0.6,
 BorderSizePixel=0,ClipsDescendants=false,ZIndex=155})createInstance('UICorner',{
-Parent=recBtn,CornerRadius=UDim.new(0,10)})if _G._nv_addBlendedShine then pcall(
+Parent=recBtn,CornerRadius=UDim.new(0,6)})if _G._nv_addBlendedShine then pcall(
 _G._nv_addBlendedShine,recBtn,10,156)end local recHit=createInstance(
 'TextButton',{Parent=recBtn,Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,
 BorderSizePixel=0,Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.TEXT,Text=
@@ -12828,7 +12965,7 @@ BorderSizePixel=0,Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.TEXT,Text=
 'Frame',{Parent=recordCard,Name='RecordKeybind',AnchorPoint=Vector2.new(1,0.5),
 Position=UDim2.new(1,-16,0,26),Size=UDim2.fromOffset(44,28),BackgroundColor3=C.
 CARD,BackgroundTransparency=0.6,BorderSizePixel=0,ZIndex=155})createInstance(
-'UICorner',{Parent=recBindBadge,CornerRadius=UDim.new(0,10)})if _G.
+'UICorner',{Parent=recBindBadge,CornerRadius=UDim.new(0,6)})if _G.
 _nv_addBlendedShine then pcall(_G._nv_addBlendedShine,recBindBadge,10,156)end
 local recBindLbl=createInstance('TextLabel',{Parent=recBindBadge,
 BackgroundTransparency=1,Size=UDim2.new(1,0,1,0),Font=Enum.Font.GothamBold,
@@ -12949,7 +13086,7 @@ recentRecordings or{}recEmpty.Visible=#recs==0 for i,rec in recs do if i>3 then
 break end local row=createInstance('Frame',{Parent=recList,BackgroundColor3=
 Color3.new(1,1,1),BackgroundTransparency=0.965,BorderSizePixel=0,Size=UDim2.new(
 1,0,0,36),LayoutOrder=i,ZIndex=155})createInstance('UICorner',{Parent=row,
-CornerRadius=UDim.new(0,10)})local rowStroke=createInstance('UIStroke',{Parent=
+CornerRadius=UDim.new(0,6)})local rowStroke=createInstance('UIStroke',{Parent=
 row,Color=Color3.new(1,1,1),Transparency=0.94})local nameLbl=createInstance(
 'TextLabel',{Parent=row,BackgroundTransparency=1,Position=UDim2.new(0,10,0,2),
 Size=UDim2.new(1,-72,0,18),Font=Enum.Font.GothamSemibold,TextSize=11,TextColor3=
@@ -13118,7 +13255,7 @@ BackgroundTransparency=1,BorderSizePixel=0,Position=pos,Size=size,ZIndex=z})
 local pill=createInstance('Frame',{Parent=bar,BackgroundColor3=C.DIV,
 BackgroundTransparency=0.4,BorderSizePixel=0,Position=UDim2.new(0,0,0,0),Size=
 UDim2.new(1/#items,0,1,0),ZIndex=z+1})createInstance('UICorner',{Parent=pill,
-CornerRadius=UDim.new(0,8)})if _G._nv_addBlendedShine then pcall(_G.
+CornerRadius=UDim.new(0,6)})if _G._nv_addBlendedShine then pcall(_G.
 _nv_addBlendedShine,pill,8,z+2)lvQuiet(pill)end local btns={}for i,it in items
 do local b=makeHit(bar,it.label,11,z+2)b.Position=UDim2.new((i-1)/#items,0,0,0)b
 .Size=UDim2.new(1/#items,0,1,0)b.MouseButton1Click:Connect(function()onPick(it.
@@ -13150,7 +13287,7 @@ TextColor3=on and C.ACCENT or C.SUB})end end local PAD,GAP,RAIL_Y,RAIL_H=12,8,12
 ,28 local liveBtn=createInstance('Frame',{Parent=liveCard,Position=UDim2.new(0,
 PAD,0,RAIL_Y),Size=UDim2.new(1,-PAD*2,0,RAIL_H),BackgroundColor3=C.CARD,
 BackgroundTransparency=0.55,BorderSizePixel=0,ZIndex=155})createInstance(
-'UICorner',{Parent=liveBtn,CornerRadius=UDim.new(0,10)})local liveStroke=
+'UICorner',{Parent=liveBtn,CornerRadius=UDim.new(0,6)})local liveStroke=
 createInstance('UIStroke',{Parent=liveBtn,Color=C.DIV,Thickness=1,Transparency=
 0.45})if _G._nv_addBlendedShine then pcall(_G._nv_addBlendedShine,liveBtn,10,156
 )lvQuiet(liveBtn)end local lvWash=nil if _G._nv_addColorGradient then lvWash=_G.
@@ -13209,7 +13346,7 @@ local gl=GROUP_LABEL[_RS.liveGroup]or'Limb'return(segLbl and segLbl~=gl)and(gl..
 createInstance('Frame',{Parent=liveCard,Position=UDim2.new(0,PAD,0,MODE_Y),Size=
 UDim2.new(1,-PAD*2,0,MODE_H),BackgroundColor3=Color3.fromRGB(14,14,18),
 BackgroundTransparency=0.28,BorderSizePixel=0,ZIndex=154})createInstance(
-'UICorner',{Parent=amtWell,CornerRadius=UDim.new(0,8)})local amtCap=makeText(
+'UICorner',{Parent=amtWell,CornerRadius=UDim.new(0,6)})local amtCap=makeText(
 amtWell,'Follow',11,C.SUB,Enum.TextXAlignment.Left,155)amtCap.Position=UDim2.
 new(0,12,0,0)amtCap.Size=UDim2.new(1,-128,1,0)amtCap.TextYAlignment=Enum.
 TextYAlignment.Center local sensRow=createInstance('Frame',{Parent=amtWell,
@@ -13244,14 +13381,14 @@ UDim2.new(0,PAD,0,BODY_Y),Size=UDim2.new(1,-PAD*2,0,CELL_H*2+CELL_GAP),ZIndex=
 )/3,0,CELL_H)end local bodyPill=createInstance('Frame',{Parent=bodyMap,
 BackgroundColor3=Color3.fromRGB(168,168,176),BackgroundTransparency=0.88,
 BorderSizePixel=0,Size=cellSize(),ZIndex=155})createInstance('UICorner',{Parent=
-bodyPill,CornerRadius=UDim.new(0,8)})local bodyPillFrost=createInstance(
+bodyPill,CornerRadius=UDim.new(0,6)})local bodyPillFrost=createInstance(
 'UIGradient',{Parent=bodyPill,Rotation=90,Transparency=lvFxSeq})local
 bodyPillStroke=createInstance('UIStroke',{Parent=bodyPill,Color=C.ACCENT,
 Thickness=1,Transparency=0.45})local cellBtns,lvCellFx={},{}for _,g in GROUPS do
 local fx=createInstance('Frame',{Parent=bodyMap,BackgroundColor3=Color3.fromRGB(
 168,168,176),BackgroundTransparency=1,BorderSizePixel=0,Position=cellPos(g),Size
 =cellSize(),ZIndex=155,Active=false})pcall(function()fx.Interactable=false end)
-createInstance('UICorner',{Parent=fx,CornerRadius=UDim.new(0,8)})local fxGrad=
+createInstance('UICorner',{Parent=fx,CornerRadius=UDim.new(0,6)})local fxGrad=
 createInstance('UIGradient',{Parent=fx,Rotation=90,Transparency=lvFxSeq})
 lvCellFx[g.id]=fx local b=makeHit(bodyMap,g.label,11,156)b.Position=cellPos(g)b.
 Size=cellSize()b.MouseEnter:Connect(function()sfx.hover()if _RS.liveGroup~=g.id
@@ -13452,7 +13589,7 @@ end _RS.liveActive=false _RS.liveCur={}lvEnd()lvVis(false)if not silent then if
 _RS.stopCurrent and not _RS.liveKept then pcall(_RS.stopCurrent)end if _RS.
 reanimActive then if _RS.reanimStatusLbl then _RS.reanimStatusLbl.Text=
 'Status: Active'end if _RS.reanimStatusDot then tween(_RS.reanimStatusDot,
-TweenInfo.new(0.2),{BackgroundColor3=Color3.fromRGB(80,210,100)})end end _nvL.
+TweenInfo.new(0.2),{BackgroundColor3=Color3.fromRGB(255,255,255)})end end _nvL.
 notify('Reanim','Live control off')end refreshHint()end _RS.toggleLive=function(
 )if _RS.liveActive then _RS.stopLive(false)else startLive()end end local
 lvHoldTw=nil local function lvHoldOff()_RS.lvHoldAt=nil if lvHoldTw then pcall(
@@ -13874,7 +14011,7 @@ name][myRefIdx]=nil end if bindConn then bindConn:Disconnect()bindConn=nil end
 end)local starBtn=createInstance('ImageButton',{Parent=row,Size=UDim2.new(0,18,0
 ,18),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-5,0.5,0),
 BackgroundTransparency=1,BorderSizePixel=0,Icon='star',AutoButtonColor=false,
-ZIndex=162})if isFavTab then starBtn.ImageColor3=Color3.fromRGB(255,200,40)
+ZIndex=162})if isFavTab then starBtn.ImageColor3=Color3.fromRGB(255,255,255)
 starBtn.MouseButton1Click:Connect(function()for i,it in _RS.favsItems do if it.
 name==name then local slot=favSlotOf(name)if slot then _RS.favKeybinds[slot]=nil
 end _RS.saveReanimKeybinds()if bindConn then bindConn:Disconnect()bindConn=nil
@@ -13883,7 +14020,7 @@ refreshAllKb(name)_nvL.notify('Favs','Removed: '..name:sub(1,24))if _RS.
 activeTab=='favs'then _RS.reanimRefreshSearch()end return end end end)else
 local function refreshStar()local inFavs=false for _,it in _RS.favsItems do if
 it.name==name then inFavs=true break end end starBtn.ImageColor3=inFavs and
-Color3.fromRGB(255,200,40)or C.DIM starBtn.ImageTransparency=inFavs and 0 or 0.3
+Color3.fromRGB(255,255,255)or C.DIM starBtn.ImageTransparency=inFavs and 0 or 0.3
 end refreshStar()starBtn.MouseButton1Click:Connect(function()for i,it in _RS.
 favsItems do if it.name==name then local slot=favSlotOf(name)if slot then _RS.
 favKeybinds[slot]=nil end _RS.saveReanimKeybinds()it.row:Destroy()table.remove(
@@ -14038,8 +14175,7 @@ Parent=_RS.pasteDock,AnchorPoint=Vector2.new(0.5,1),Position=UDim2.new(0.5,0,1,-
 7),Size=UDim2.new(1,-16,0,26),BackgroundColor3=C.CARD,BackgroundTransparency=0,
 BorderSizePixel=0,Font=font,TextSize=12,TextColor3=C.TEXT,TextXAlignment=Enum.
 TextXAlignment.Center,Text='Paste keyframes',AutoButtonColor=false,Visible=true,
-ZIndex=221})createInstance('UICorner',{Parent=_RS.pasteBtn,CornerRadius=UDim.
-new(0,8)})local pasteBtnStroke=createInstance('UIStroke',{Parent=_RS.pasteBtn,
+ZIndex=221})createInstance('UICorner',{Parent=_RS.pasteBtn,CornerRadius=UDim.new(0,6)})local pasteBtnStroke=createInstance('UIStroke',{Parent=_RS.pasteBtn,
 Color=C.DIV,Thickness=1,Transparency=0.45})_RS.pasteBtn.MouseEnter:Connect(
 function()tween(_RS.pasteBtn,TweenInfo.new(0.15),{BackgroundColor3=C.ELEVATED,
 TextColor3=C.TEXT})end)_RS.pasteBtn.MouseLeave:Connect(function()tween(_RS.
@@ -14048,7 +14184,7 @@ pasteBtn,TweenInfo.new(0.18),{BackgroundColor3=C.CARD,TextColor3=C.TEXT})end)_RS
 AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.5,0,0.5,0),Size=UDim2.new(
 1,0,1,0),BackgroundColor3=C.BG,BackgroundTransparency=0,BorderSizePixel=0,
 Visible=false,Active=true,ZIndex=240,GroupTransparency=0})createInstance(
-'UICorner',{Parent=_RS.pasteOverlay,CornerRadius=UDim.new(0,10)})_RS.
+'UICorner',{Parent=_RS.pasteOverlay,CornerRadius=UDim.new(0,6)})_RS.
 pasteOverlay.ClipsDescendants=true local pasteTitle=createInstance('TextLabel',{
 Parent=_RS.pasteOverlay,BackgroundTransparency=1,Position=UDim2.new(0,16,0,8),
 Size=UDim2.new(1,-32,0,16),Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.
@@ -14056,7 +14192,7 @@ TEXT,TextXAlignment=Enum.TextXAlignment.Left,Text='Paste keyframe data',ZIndex=
 241})local nameCard=createInstance('Frame',{Parent=_RS.pasteOverlay,
 BackgroundColor3=C.CARD,BackgroundTransparency=0,BorderSizePixel=0,Position=
 UDim2.new(0,16,0,30),Size=UDim2.new(1,-32,0,26),ZIndex=241})createInstance(
-'UICorner',{Parent=nameCard,CornerRadius=UDim.new(0,8)})local nameStroke=
+'UICorner',{Parent=nameCard,CornerRadius=UDim.new(0,6)})local nameStroke=
 createInstance('UIStroke',{Parent=nameCard,Color=C.DIV,Thickness=1,Transparency=
 0.5})local nameBox=createInstance('TextBox',{Parent=nameCard,
 BackgroundTransparency=1,Position=UDim2.new(0,10,0,0),Size=UDim2.new(1,-20,1,0),
@@ -14066,7 +14202,7 @@ TextXAlignment=Enum.TextXAlignment.Left,ZIndex=242})local dataCard=
 createInstance('Frame',{Parent=_RS.pasteOverlay,BackgroundColor3=C.CARD,
 BackgroundTransparency=0,BorderSizePixel=0,Position=UDim2.new(0,16,0,62),Size=
 UDim2.new(1,-32,1,-102),ClipsDescendants=true,ZIndex=241})createInstance(
-'UICorner',{Parent=dataCard,CornerRadius=UDim.new(0,8)})local dataStroke=
+'UICorner',{Parent=dataCard,CornerRadius=UDim.new(0,6)})local dataStroke=
 createInstance('UIStroke',{Parent=dataCard,Color=C.DIV,Thickness=1,Transparency=
 0.5})local dataBox=createInstance('TextBox',{Parent=dataCard,
 BackgroundTransparency=1,Position=UDim2.new(0,10,0,6),Size=UDim2.new(1,-20,1,-12
@@ -14078,12 +14214,12 @@ createInstance('TextButton',{Parent=_RS.pasteOverlay,AnchorPoint=Vector2.new(0,1
 ),Position=UDim2.new(0,16,1,-8),Size=UDim2.new(0,74,0,26),BackgroundColor3=C.
 CARD,BackgroundTransparency=0,BorderSizePixel=0,Font=Enum.Font.GothamBold,
 TextSize=11,TextColor3=C.SUB,Text='Cancel',AutoButtonColor=false,ZIndex=241})
-createInstance('UICorner',{Parent=cancelBtn,CornerRadius=UDim.new(0,8)})local
+createInstance('UICorner',{Parent=cancelBtn,CornerRadius=UDim.new(0,6)})local
 saveBtn=createInstance('TextButton',{Parent=_RS.pasteOverlay,AnchorPoint=Vector2
 .new(1,1),Position=UDim2.new(1,-16,1,-8),Size=UDim2.new(0,96,0,26),
 BackgroundColor3=C.CARD,BackgroundTransparency=0,BorderSizePixel=0,Font=Enum.
 Font.GothamBold,TextSize=11,TextColor3=C.TEXT,Text='Save',AutoButtonColor=false,
-ZIndex=241})createInstance('UICorner',{Parent=saveBtn,CornerRadius=UDim.new(0,8)
+ZIndex=241})createInstance('UICorner',{Parent=saveBtn,CornerRadius=UDim.new(0,6)
 })local function showPasteDock(on)if _RS.pasteDock then _RS.pasteDock.Visible=on
 and true or false end end local function closePaste()_RS.pasteOverlay.Visible=
 false _RS.pasteOverlay.GroupTransparency=0 _RS.pasteOverlay.Size=UDim2.new(1,0,1
@@ -14569,15 +14705,14 @@ __DARKLUA_BUNDLE_MODULES.cache.aj if not v then v={c=__modImpl()}
 __DARKLUA_BUNDLE_MODULES.cache.aj=v end return v.c end end do local function
 __modImpl()return function(env)local C=env.C local createInstance=env.
 createInstance local tween=env.tween local P={}local WHITE=Color3.new(1,1,1)
-local SUBTLE=Color3.fromRGB(150,150,156)local INK=Color3.fromRGB(18,18,20)local
-ON_TRACK=Color3.fromRGB(242,242,244)local BOLD,MEDIUM=Enum.Font.GothamBold,Enum.
+local SUBTLE=Color3.fromRGB(146,150,156)local INK=Color3.fromRGB(23,24,27)local
+ON_TRACK=Color3.fromRGB(255,255,255)local BOLD,MEDIUM=Enum.Font.GothamBold,Enum.
 Font.GothamMedium local quick=TweenInfo.new(0.22,Enum.EasingStyle.Quint,Enum.
-EasingDirection.Out)P.SUBTLE,P.INK=SUBTLE,INK P.TINTS={blue={Color3.fromRGB(13,
-40,51),Color3.fromRGB(64,186,255)},purple={Color3.fromRGB(38,28,62),Color3.
-fromRGB(168,120,255)},teal={Color3.fromRGB(14,46,40),Color3.fromRGB(56,224,186)}
-,orange={Color3.fromRGB(62,36,16),Color3.fromRGB(255,150,50)},red={Color3.
-fromRGB(62,20,24),Color3.fromRGB(255,96,96)},yellow={Color3.fromRGB(56,46,12),
-Color3.fromRGB(245,197,66)}}local function press(b)if _G._nv_pressable then
+EasingDirection.Out)P.SUBTLE,P.INK=SUBTLE,INK P.TINTS={blue={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},purple={Color3.fromRGB(37,38,42),Color3.
+fromRGB(255,255,255)},teal={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)}
+,orange={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},red={Color3.
+fromRGB(62,20,24),Color3.fromRGB(255,96,96)},yellow={Color3.fromRGB(37,38,42),
+Color3.fromRGB(255,255,255)}}local function press(b)if _G._nv_pressable then
 pcall(_G._nv_pressable,b)end end function P.body(pnl)local top=tonumber(pnl:
 GetAttribute('UtilityTitleHeight'))or 34 local b=createInstance('Frame',{Parent=
 pnl,Name='Body',BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.
@@ -14585,7 +14720,7 @@ fromOffset(0,top),Size=UDim2.new(1,0,1,-top),ZIndex=155})return b,top end
 function P.group(parent,x,y,w,h)local g=createInstance('Frame',{Parent=parent,
 Name='Group',BackgroundColor3=WHITE,BackgroundTransparency=0.955,BorderSizePixel
 =0,Position=UDim2.fromOffset(x,y),Size=UDim2.fromOffset(w,h),ZIndex=10})
-createInstance('UICorner',{Parent=g,CornerRadius=UDim.new(0,14)})return g end
+createInstance('UICorner',{Parent=g,CornerRadius=UDim.new(0,6)})return g end
 function P.line(parent,x,y,w)local l=createInstance('Frame',{Parent=parent,Name=
 'Line',BackgroundColor3=WHITE,BackgroundTransparency=0.94,BorderSizePixel=0,
 Position=UDim2.fromOffset(x,y),Size=UDim2.fromOffset(w,1),ZIndex=20})return l
@@ -14642,7 +14777,7 @@ return chips end function P.field(parent,x,y,w,placeholder,text)local f=
 createInstance('Frame',{Parent=parent,Name='Field',BackgroundColor3=WHITE,
 BackgroundTransparency=0.93,BorderSizePixel=0,Position=UDim2.fromOffset(x,y),
 Size=UDim2.fromOffset(w,36),ZIndex=19})createInstance('UICorner',{Parent=f,
-CornerRadius=UDim.new(0,18)})local box=createInstance('TextBox',{Parent=f,
+CornerRadius=UDim.new(0,8)})local box=createInstance('TextBox',{Parent=f,
 BackgroundTransparency=1,BorderSizePixel=0,Font=MEDIUM,TextSize=13,TextColor3=C.
 TEXT,PlaceholderColor3=Color3.fromRGB(118,118,124),PlaceholderText=placeholder
 or'',Text=text or'',ClearTextOnFocus=false,TextXAlignment=Enum.TextXAlignment.
@@ -14654,14 +14789,13 @@ local b=createInstance('TextButton',{Parent=parent,Name='Key',AutoButtonColor=
 false,BorderSizePixel=0,BackgroundColor3=C.CARD,BackgroundTransparency=0,
 AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-14,0.5,0),Size=UDim2.
 fromOffset(w or 72,28),Font=BOLD,TextSize=12,TextColor3=C.TEXT,Text='',ZIndex=21
-})createInstance('UICorner',{Parent=b,CornerRadius=UDim.new(0,14)})press(b)
+})createInstance('UICorner',{Parent=b,CornerRadius=UDim.new(0,6)})press(b)
 return b end function P.keybindRow(badgeLbl)local badge=badgeLbl and badgeLbl.
 Parent local row=badge and badge.Parent if not row then return end row.Size=
 UDim2.new(1,0,0,44)for _,d in row:GetChildren()do if d:IsA('TextLabel')then d.
 Font=BOLD d.TextSize=13 d.TextColor3=C.TEXT d.Position=UDim2.new(0,14,0.5,0)end
 end badge.Size=UDim2.fromOffset(72,28)badge.BackgroundTransparency=0 local round
-=badge:FindFirstChildOfClass('UICorner')if round then round.CornerRadius=UDim.
-new(0,14)end local rim=badge:FindFirstChildOfClass('UIStroke')if rim then rim.
+=badge:FindFirstChildOfClass('UICorner')if round then round.CornerRadius=UDim.new(0,6)end local rim=badge:FindFirstChildOfClass('UIStroke')if rim then rim.
 Enabled=false end badgeLbl.Font=BOLD badgeLbl.TextSize=12 end function P.slider(
 parent,x,y,w,label,minimum,maximum,initial,onChange,formatValue)local kit=_G.
 _nv_kit local cfg=_G._nv_cfg local cfgKey=cfg and cfg.key(parent,label)local
@@ -14799,12 +14933,11 @@ local makeFloatingPanel=env.makeFloatingPanel local makePanelTitleBar=env.
 makePanelTitleBar local http=game:GetService('HttpService')local FEED=
 [[https://gitlab.com/PrismSoftworks/novoline/-/raw/main/public/updates.json]]
 local SEEN='Scars/updates_seen.txt'local BOLD,MEDIUM=Enum.Font.GothamBold,
-Enum.Font.GothamMedium local WHITE=Color3.new(1,1,1)local SUBTLE=Color3.fromRGB(
-150,150,156)local BODY=Color3.fromRGB(206,206,212)local MONTHS={'Jan','Feb',
+Enum.Font.GothamMedium local WHITE=Color3.new(1,1,1)local SUBTLE=Color3.fromRGB(146,150,156)local BODY=Color3.fromRGB(206,206,212)local MONTHS={'Jan','Feb',
 'Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'}local KINDS={{key=
-'added',label='Added',icon='addcircle',color=Color3.fromRGB(78,229,154)},{key=
-'fixed',label='Fixed',icon='wrench',color=Color3.fromRGB(255,170,64)},{key=
-'changed',label='Changed',icon='refresh',color=Color3.fromRGB(64,186,255)},{key=
+'added',label='Added',icon='addcircle',color=Color3.fromRGB(255,255,255)},{key=
+'fixed',label='Fixed',icon='wrench',color=Color3.fromRGB(255,255,255)},{key=
+'changed',label='Changed',icon='refresh',color=Color3.fromRGB(255,255,255)},{key=
 'removed',label='Removed',icon='subtractcircle',color=Color3.fromRGB(255,96,96)}
 }local U={}_G._nv_updates=U local function decode(raw)local ok,data=pcall(
 function()return http:JSONDecode(raw)end)if not ok or type(data)~='table'then
@@ -14839,7 +14972,7 @@ createInstance('UIPadding',{Parent=f,PaddingLeft=UDim.new(0,pad[1]),PaddingRight
 =UDim.new(0,pad[2]),PaddingTop=UDim.new(0,pad[3]),PaddingBottom=UDim.new(0,pad[4
 ])})end return f end local function card(parent,order)local f=column(parent,
 order,0)f.BackgroundColor3=WHITE f.BackgroundTransparency=0.955 f.ZIndex=157
-createInstance('UICorner',{Parent=f,CornerRadius=UDim.new(0,14)})return f end
+createInstance('UICorner',{Parent=f,CornerRadius=UDim.new(0,6)})return f end
 local function icon(parent,key,size,color)return createInstance('ImageLabel',{
 Parent=parent,BackgroundTransparency=1,AnchorPoint=Vector2.new(0,0.5),Position=
 UDim2.new(0,14,0.5,0),Size=UDim2.fromOffset(size,size),ImageColor3=color,Icon=
@@ -14878,7 +15011,7 @@ BackgroundTransparency=1,Size=UDim2.new(1,0,0,44),ZIndex=158})local tile=
 createInstance('Frame',{Parent=head,BackgroundColor3=accent(),
 BackgroundTransparency=0.82,BorderSizePixel=0,AnchorPoint=Vector2.new(0,0.5),
 Position=UDim2.new(0,0,0.5,0),Size=UDim2.fromOffset(40,40),ZIndex=159})
-createInstance('UICorner',{Parent=tile,CornerRadius=UDim.new(0,12)})local spark=
+createInstance('UICorner',{Parent=tile,CornerRadius=UDim.new(0,6)})local spark=
 icon(tile,'megaphone',20,accent())spark.AnchorPoint=Vector2.new(0.5,0.5)spark.
 Position=UDim2.fromScale(0.5,0.5)local title=type(first.title)=='string'and
 first.title~=''and first.title or"What's new"text(head,title,BOLD,15,C.TEXT,{
@@ -15344,7 +15477,7 @@ Character if not char then return end local hrp=char:FindFirstChild(
 local dir=Vector3.new(look.X,0,look.Z)if dir.Magnitude<0.05 then return end dir=
 dir.Unit hrp.CFrame=hrp.CFrame+dir*zipStuds end local function refreshKb()if not
 zipKbBtn or zipListening then return end if zipKey=='None'or zipKey==''then
-zipKbBtn.Text='Set key'zipKbBtn.TextColor3=Color3.fromRGB(150,150,156)else
+zipKbBtn.Text='Set key'zipKbBtn.TextColor3=Color3.fromRGB(146,150,156)else
 zipKbBtn.Text=zipKey zipKbBtn.TextColor3=C.TEXT end end pcall(function()
 userInputService.InputBegan:Connect(function(inp,gp)if gp or zipListening then
 return end if zipKey=='None'or zipKey==''then return end if inp.UserInputType~=
@@ -15537,8 +15670,7 @@ aimMode='crosshair',aimTargets='',aimTargetSet=nil,targetHud=true,fovEnabled=
 true,fovSize=160,trigger=false,triggerDelay=60,espEnabled=false,showBox=true,
 showTracer=true,showSkeleton=true,showName=true,showHealth=true,espTeamCheck=
 true,maxDist=2000,lineThick=1,boxColor=C.ACCENT,tracerColor=C.ACCENT,skelColor=C
-.ACCENT,nameColor=Color3.fromRGB(255,255,255),healthHigh=Color3.fromRGB(60,220,
-100),healthLow=Color3.fromRGB(230,30,30)}_G._nv_featureBrief=_G._nv_featureBrief
+.ACCENT,nameColor=Color3.fromRGB(255,255,255),healthHigh=Color3.fromRGB(255,255,255),healthLow=Color3.fromRGB(230,30,30)}_G._nv_featureBrief=_G._nv_featureBrief
 or{}_G._nv_featureBrief.aimbot=function()local key=ab.aimKey local hold=(key==
 'None'or key=='MouseButton2')and'Hold right click'or key=='MouseButton1'and
 'Hold left click'or key=='MouseButton3'and'Hold middle click'or('Hold '..
@@ -15733,22 +15865,21 @@ local function __modImpl()return function(env)local _cs=env._cs local _nvL=env.
 _nvL local createInstance=env.createInstance local screen=env.screen local tween
 =env.tween local HUD_FONT='rbxasset://fonts/families/Montserrat.json'local th={
 player=nil,shown=false,hideAt=0,hp=1}local function healthColor(hp)if hp>0.6
-then return Color3.fromRGB(78,229,154)end if hp>0.3 then return Color3.fromRGB(
-255,170,64)end return Color3.fromRGB(255,92,92)end local function build()local f
+then return Color3.fromRGB(255,255,255)end if hp>0.3 then return Color3.fromRGB(255,255,255)end return Color3.fromRGB(255,92,92)end local function build()local f
 =createInstance('Frame',{Parent=screen,Name='ScarsTargetHud',AnchorPoint=
 Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0.64,0),Size=UDim2.fromOffset(250,72
 ),BackgroundTransparency=1,BorderSizePixel=0,Active=true,Visible=false,ZIndex=40
 })_G._nv_utilitySurface(f)local surface=f:FindFirstChild('UtilitySurface')for _,
 c in{f:FindFirstChildOfClass('UICorner'),surface and surface:
-FindFirstChildOfClass('UICorner')}do if c then c.CornerRadius=UDim.new(0,18)end
+FindFirstChildOfClass('UICorner')}do if c then c.CornerRadius=UDim.new(0,8)end
 end local scale=createInstance('UIScale',{Parent=f})local avatar=createInstance(
 'ImageLabel',{Parent=f,Name='Avatar',Position=UDim2.fromOffset(12,12),Size=UDim2
 .fromOffset(48,48),BackgroundColor3=Color3.fromRGB(40,40,44),BorderSizePixel=0,
-ZIndex=42})createInstance('UICorner',{Parent=avatar,CornerRadius=UDim.new(0,12)}
+ZIndex=42})createInstance('UICorner',{Parent=avatar,CornerRadius=UDim.new(0,6)}
 )local name=createInstance('TextLabel',{Parent=f,Name='Name',
 BackgroundTransparency=1,Position=UDim2.fromOffset(72,11),Size=UDim2.new(1,-86,0
 ,18),FontFace=Font.new(HUD_FONT,Enum.FontWeight.Bold),TextSize=15,TextColor3=
-Color3.fromRGB(242,242,244),TextXAlignment=Enum.TextXAlignment.Left,TextTruncate
+Color3.fromRGB(255,255,255),TextXAlignment=Enum.TextXAlignment.Left,TextTruncate
 =Enum.TextTruncate.AtEnd,ZIndex=42})local track=createInstance('Frame',{Parent=f
 ,Name='Health',Position=UDim2.fromOffset(72,34),Size=UDim2.new(1,-86,0,6),
 BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=0.86,BorderSizePixel=0
@@ -15789,16 +15920,13 @@ v=__DARKLUA_BUNDLE_MODULES.cache.az if not v then v={c=__modImpl()}
 __DARKLUA_BUNDLE_MODULES.cache.az=v end return v.c end end do local function
 __modImpl()return function(env)local C=env.C local createInstance=env.
 createInstance local tween=env.tween local pk={}local WHITE=Color3.new(1,1,1)
-local SUBTLE=Color3.fromRGB(150,150,156)local PILL,INK=Color3.fromRGB(242,242,
-244),Color3.fromRGB(18,18,20)local OFF=Color3.fromRGB(58,58,62)local QUICK=
+local SUBTLE=Color3.fromRGB(146,150,156)local PILL,INK=Color3.fromRGB(255,255,255),Color3.fromRGB(23,24,27)local OFF=Color3.fromRGB(58,58,62)local QUICK=
 TweenInfo.new(0.22,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)local BOLD,
 MEDIUM=Enum.Font.GothamBold,Enum.Font.GothamMedium pk.SUBTLE,pk.PILL,pk.INK,pk.
-WHITE=SUBTLE,PILL,INK,WHITE pk.TINTS={blue={Color3.fromRGB(13,40,51),Color3.
-fromRGB(64,186,255)},purple={Color3.fromRGB(38,28,62),Color3.fromRGB(168,120,255
-)},teal={Color3.fromRGB(14,46,40),Color3.fromRGB(56,224,186)},orange={Color3.
-fromRGB(62,36,16),Color3.fromRGB(255,150,50)},red={Color3.fromRGB(62,20,24),
-Color3.fromRGB(255,96,96)},yellow={Color3.fromRGB(56,46,12),Color3.fromRGB(245,
-197,66)}}function pk.press(b,amount)if _G._nv_pressable then pcall(_G.
+WHITE=SUBTLE,PILL,INK,WHITE pk.TINTS={blue={Color3.fromRGB(37,38,42),Color3.
+fromRGB(255,255,255)},purple={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},teal={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},orange={Color3.
+fromRGB(37,38,42),Color3.fromRGB(255,255,255)},red={Color3.fromRGB(62,20,24),
+Color3.fromRGB(255,96,96)},yellow={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)}}function pk.press(b,amount)if _G._nv_pressable then pcall(_G.
 _nv_pressable,b,amount)end end function pk.label(parent,value,font,size,color,
 pos,dim,align)local l=createInstance('TextLabel',{Parent=parent,
 BackgroundTransparency=1,BorderSizePixel=0,Font=font,TextSize=size,TextColor3=
@@ -15815,7 +15943,7 @@ top+18)),ZIndex=152})return b,pnl.Size.X.Offset-36 end function pk.group(parent,
 y,h)local g=createInstance('Frame',{Parent=parent,Name='Group',BackgroundColor3=
 WHITE,BackgroundTransparency=0.955,BorderSizePixel=0,Position=UDim2.fromOffset(0
 ,y),Size=UDim2.new(1,0,0,h),ZIndex=20})createInstance('UICorner',{Parent=g,
-CornerRadius=UDim.new(0,14)})return g end function pk.line(parent,y,x)x=x or 14
+CornerRadius=UDim.new(0,6)})return g end function pk.line(parent,y,x)x=x or 14
 local l=createInstance('Frame',{Parent=parent,Name='Line',BackgroundColor3=WHITE
 ,BackgroundTransparency=0.94,BorderSizePixel=0,Position=UDim2.fromOffset(x,y),
 Size=UDim2.new(1,-(x+14),0,1),ZIndex=21})return l end function pk.caption(parent
@@ -15828,7 +15956,7 @@ pk.row(parent,y,h,label,sub,icon,rightPad)local row=createInstance('TextButton',
 =21})local x=14 if icon then local tile=createInstance('Frame',{Parent=row,Name=
 'Tile',BackgroundColor3=Color3.fromRGB(46,46,50),BorderSizePixel=0,Position=
 UDim2.fromOffset(12,math.floor((h-28)/2)),Size=UDim2.fromOffset(28,28),ZIndex=22
-})createInstance('UICorner',{Parent=tile,CornerRadius=UDim.new(0,9)})pk.icon(
+})createInstance('UICorner',{Parent=tile,CornerRadius=UDim.new(0,6)})pk.icon(
 tile,icon,14,7,7,C.TEXT)x=50 end local right=x+(rightPad or 68)local main,second
 if sub then main=pk.label(row,label,BOLD,13,C.TEXT,UDim2.fromOffset(x,math.
 floor(h/2)-16),UDim2.new(1,-right,0,16))second=pk.label(row,sub,MEDIUM,11,SUBTLE
@@ -15850,8 +15978,7 @@ placeholder,value,icon)local box=createInstance('TextBox',{Parent=parent,Name=
 Position=pos,Size=dim,ZIndex=22,Font=MEDIUM,TextSize=13,TextColor3=C.TEXT,
 PlaceholderColor3=Color3.fromRGB(118,118,124),PlaceholderText=placeholder or'',
 Text=value or'',TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.
-TextTruncate.AtEnd})createInstance('UICorner',{Parent=box,CornerRadius=UDim.new(
-0,18)})local pad=createInstance('UIPadding',{Parent=box,PaddingLeft=UDim.new(0,
+TextTruncate.AtEnd})createInstance('UICorner',{Parent=box,CornerRadius=UDim.new(0,8)})local pad=createInstance('UIPadding',{Parent=box,PaddingLeft=UDim.new(0,
 icon and 38 or 14),PaddingRight=UDim.new(0,14)})if icon then pk.icon(box,icon,16
 ,-24,10,SUBTLE)end box.Focused:Connect(function()tween(box,TweenInfo.new(0.15),{
 BackgroundTransparency=0.89})end)box.FocusLost:Connect(function()tween(box,
@@ -16171,7 +16298,7 @@ new(1,0,0,ITEM_H),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=1,
 BorderSizePixel=0,Font=Enum.Font.GothamBold,TextSize=13,TextColor3=C.TEXT,
 TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,
 ZIndex=21,AutoButtonColor=false})createInstance('UICorner',{Parent=btn,
-CornerRadius=UDim.new(0,12)})local pad=createInstance('UIPadding',{Parent=btn,
+CornerRadius=UDim.new(0,6)})local pad=createInstance('UIPadding',{Parent=btn,
 PaddingLeft=UDim.new(0,12),PaddingRight=UDim.new(0,68)})local starBtn=
 createInstance('ImageButton',{Parent=btn,Size=UDim2.new(0,18,0,18),AnchorPoint=
 Vector2.new(1,0.5),Position=UDim2.new(1,56,0.5,0),BackgroundTransparency=1,
@@ -16194,7 +16321,7 @@ math.ceil(viewport/ITEM_H)+2)local poolIdx=1 for i=startIndex,endIndex do if not
 ugcPool[poolIdx]then ugcPool[poolIdx]=createUgcBtn()end local p=ugcPool[poolIdx]
 local em=currentSorted[i]p.btn.Visible=true p.btn.Position=UDim2.new(0,0,0,(i-1)
 *ITEM_H)p.btn.Text=em.name local isFav=favEmotes[tostring(em.id)]p.starBtn.
-ImageColor3=isFav and Color3.fromRGB(245,197,66)or Color3.fromRGB(96,96,102)for
+ImageColor3=isFav and Color3.fromRGB(255,255,255)or Color3.fromRGB(96,96,102)for
 _,c in p.conns do c:Disconnect()end table.clear(p.conns)p.conns[1]=p.starBtn.
 MouseButton1Click:Connect(function()favEmotes[tostring(em.id)]=not favEmotes[
 tostring(em.id)]or nil saveFavEmotes()if favsOnly then populateList(searchBox.
@@ -16258,9 +16385,9 @@ GothamBold,13,C.TEXT,UDim2.fromOffset(4,0),UDim2.new(1,-120,0,18))local countLbl
 =pk.label(frBody,'Online friends first',Enum.Font.GothamMedium,11,pk.SUBTLE,
 UDim2.fromOffset(4,18),UDim2.new(1,-120,0,14))local refreshBtn=createInstance(
 'ImageButton',{Parent=frBody,AnchorPoint=Vector2.new(1,0),Size=UDim2.new(0,104,0
-,32),Position=UDim2.new(1,0,0,0),BackgroundColor3=Color3.fromRGB(40,40,43),
+,32),Position=UDim2.new(1,0,0,0),BackgroundColor3=Color3.fromRGB(37,38,42),
 BorderSizePixel=0,Image='',ImageColor3=C.ACCENT,AutoButtonColor=false,ZIndex=21}
-)createInstance('UICorner',{Parent=refreshBtn,CornerRadius=UDim.new(0,16)})local
+)createInstance('UICorner',{Parent=refreshBtn,CornerRadius=UDim.new(0,6)})local
 refreshRim=createInstance('UIStroke',{Parent=refreshBtn,ApplyStrokeMode=Enum.
 ApplyStrokeMode.Border,Color=Color3.new(1,1,1),Transparency=0.9})local
 refreshIcon=pk.icon(refreshBtn,'rotate',14,14,9,refreshBtn.ImageColor3)pk.label(
@@ -16271,7 +16398,7 @@ GetPropertyChangedSignal('ImageTransparency'):Connect(function()refreshIcon.
 ImageTransparency=refreshBtn.ImageTransparency end)refreshBtn.MouseEnter:
 Connect(function()tween(refreshBtn,TweenInfo.new(0.15),{BackgroundColor3=Color3.
 fromRGB(52,52,56)})end)refreshBtn.MouseLeave:Connect(function()tween(refreshBtn,
-TweenInfo.new(0.18),{BackgroundColor3=Color3.fromRGB(40,40,43)})end)pk.press(
+TweenInfo.new(0.18),{BackgroundColor3=Color3.fromRGB(37,38,42)})end)pk.press(
 refreshBtn)local listCard=pk.group(frBody,46,0)listCard.Size=UDim2.new(1,0,1,-46
 )local scroll=createInstance('ScrollingFrame',{Parent=listCard,Size=UDim2.new(1,
 0,1,-8),Position=UDim2.new(0,0,0,4),BackgroundTransparency=1,BorderSizePixel=0,
@@ -16303,7 +16430,7 @@ BackgroundColor3=Color3.fromRGB(40,40,44),BorderSizePixel=0,Image=
 'rbxthumb://type=AvatarHeadShot&id='..tostring(entry.id)..'&w=48&h=48',ZIndex=22
 })createInstance('UICorner',{Parent=avatar,CornerRadius=UDim.new(1,0)})local
 avStroke=createInstance('UIStroke',{Parent=avatar,Thickness=2,Transparency=entry
-.online and 0 or 0.5,Color=entry.online and Color3.fromRGB(60,220,120)or Color3.
+.online and 0 or 0.5,Color=entry.online and Color3.fromRGB(255,255,255)or Color3.
 fromRGB(90,90,96),ApplyStrokeMode=Enum.ApplyStrokeMode.Border})local textRight=
 entry.joinable and 140 or 76 pk.label(row,entry.displayName,Enum.Font.GothamBold
 ,13,C.TEXT,UDim2.fromOffset(62,9),UDim2.new(1,-textRight,0,16))pk.label(row,
@@ -16659,11 +16786,11 @@ local function isApplied(char,bundle)
     end
     return true
 end
-local function reapplyOn(char,skipFirst)
+local function reapplyOn(char)
     applyToken+=1
     local token=applyToken
     local function current()
-        return token==applyToken and _G._scarsAnimBundle~=nil and _nvL.lp.Character==char and char:IsDescendantOf(game)
+        return token==applyToken and _G._scarsAnimBundle~=nil and _nvL.lp.Character==char
     end
     task.spawn(function()
         local animate=char:WaitForChild('Animate',10)
@@ -16672,16 +16799,13 @@ local function reapplyOn(char,skipFirst)
         if idle and not idle:FindFirstChildWhichIsA('Animation') then idle.ChildAdded:Wait() end
         task.defer(function()
             if not current() then return end
-            if not skipFirst then spoofAnimations(_G._scarsAnimBundle) end
-            -- [Scars] o jogo/Roblox pode recarregar a aparencia (ou trocar o Animate) bem depois e voltar
-            -- as animacoes pro padrao; fica conferindo enquanto o personagem existir (nao so 5s)
-            while current() do
-                task.wait(0.05)
+            spoofAnimations(_G._scarsAnimBundle)
+            -- o jogo pode carregar a aparencia depois e voltar as animacoes; confere por 5s
+            local limit=os.clock()+5
+            while os.clock()<limit do
+                task.wait(0.1)
                 if not current() then return end
-                if not isApplied(char,_G._scarsAnimBundle) then
-                    spoofAnimations(_G._scarsAnimBundle)
-                    task.wait(0.15)
-                end
+                if not isApplied(char,_G._scarsAnimBundle) then spoofAnimations(_G._scarsAnimBundle) end
             end
         end)
     end)
@@ -16695,32 +16819,7 @@ local function selectBundle(bundle)
     applyToken+=1
     _G._scarsAnimBundle=bundle
     spoofAnimations(bundle)
-    -- [Scars] mantem a escolha aplicada enquanto o personagem existir
-    do local c=_nvL.lp.Character if bundle and c then reapplyOn(c,true) end end
-    -- [Scars] guarda a escolha para a proxima vez que o Scars for executado
-    pcall(function()
-        if not writefile then return end
-        if isfolder and makefolder and not isfolder('Scars') then makefolder('Scars') end
-        local data={}
-        if bundle=='CUSTOM' then data.bundle='CUSTOM' elseif bundle then data.bundle=bundle.name end
-        writefile('Scars/anim_bundle.json',game:GetService('HttpService'):JSONEncode(data))
-    end)
 end
--- [Scars] restaura a ultima escolha salva
-pcall(function()
-    if not(readfile and isfile and isfile('Scars/anim_bundle.json')) then return end
-    local saved=game:GetService('HttpService'):JSONDecode(readfile('Scars/anim_bundle.json')).bundle
-    local found=nil
-    if saved=='CUSTOM' then found='CUSTOM'
-    elseif type(saved)=='string' then
-        for _,b in animBundles do if b.name==saved then found=b break end end
-    end
-    if found then
-        _G._scarsAnimBundle=found
-        local char=_nvL.lp.Character
-        if char then reapplyOn(char) end
-    end
-end)
 local function _setup()local PANEL_W,PANEL_H=280,480 _G._animBundlePanel=
 makeFloatingPanel(PANEL_W,PANEL_H,0.5,0.45)_G._animBundlePanel.Name=
 'AnimBundlePanel'_G._animBundlePanel.BackgroundTransparency=0 local abBar=
@@ -17171,7 +17270,7 @@ max(M.k,L.k)fadeTo(thumbTile,'BackgroundTransparency',empty and 1-0.1*k or 1)
 fadeTo(thumbNote,'ImageTransparency',empty and 1-k or 1)end local function
 accentNow()local c=_G._nv_accent and _G._nv_accent()if typeof(c)~='Color3'then
 return WHITE end local h,s=c:ToHSV()if s<0.18 then return WHITE end return
-Color3.fromHSV(h,math.min(s,0.55),1)end local function paintSong(dt)local goal=
+Color3.fromHSV(h,0,1)end local function paintSong(dt)local goal=
 accentNow()local c=M.col and M.col:Lerp(goal,math.min(1,dt*5))or goal if math.
 abs(c.R-goal.R)+math.abs(c.G-goal.G)+math.abs(c.B-goal.B)<0.003 then c=goal end
 M.col=c if fill.BackgroundColor3~=c then fill.BackgroundColor3=c end if vol.fill
@@ -17375,7 +17474,7 @@ sub(1,4)..'.')end local function setStatus(recording)if not rwStatusLbl or not
 rwStatusDot then return end if recording then rwStatusLbl.Text='Recording'
 rwStatusLbl.TextColor3=C.TEXT tween(rwStatusDot,TweenInfo.new(0.3),{
 BackgroundColor3=Color3.fromRGB(255,96,96)})else rwStatusLbl.Text='Stopped'
-rwStatusLbl.TextColor3=Color3.fromRGB(150,150,156)tween(rwStatusDot,TweenInfo.
+rwStatusLbl.TextColor3=Color3.fromRGB(146,150,156)tween(rwStatusDot,TweenInfo.
 new(0.3),{BackgroundColor3=Color3.fromRGB(90,90,96)})end end local function
 stopRewindSystem()rwEnabled=false rwIsRewinding=false rwHistory={}if rwHeartbeat
 then rwHeartbeat:Disconnect()rwHeartbeat=nil end setStatus(false)end
@@ -17405,7 +17504,7 @@ local row=_G._nv_popC.row(parent,yOff,48,'Hold key','Hold it to rewind',
 'keyboard')local badge=createInstance('Frame',{Parent=row,AnchorPoint=Vector2.
 new(1,0.5),Position=UDim2.new(1,-14,0.5,0),Size=UDim2.new(0,56,0,28),
 BackgroundColor3=Color3.fromRGB(46,46,50),BorderSizePixel=0,ZIndex=22})
-createInstance('UICorner',{Parent=badge,CornerRadius=UDim.new(0,14)})local
+createInstance('UICorner',{Parent=badge,CornerRadius=UDim.new(0,6)})local
 bStroke=createInstance('UIStroke',{Parent=badge,Color=C.DIV,Thickness=1,
 Transparency=0.3})rwBadgeLbl=createInstance('TextLabel',{Parent=badge,
 BackgroundTransparency=1,Size=UDim2.new(1,0,1,0),Position=UDim2.new(0,0,0,0),
@@ -17430,7 +17529,7 @@ makePanelDraggable(_G._rewindPanel,rwBar)local pk=_G._nv_popC local rwBody=pk.
 body(_G._rewindPanel)local statusChip=createInstance('Frame',{Parent=rwBody,Size
 =UDim2.new(1,0,0,32),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=
 0.955,BorderSizePixel=0,ZIndex=20})createInstance('UICorner',{Parent=statusChip,
-CornerRadius=UDim.new(0,16)})rwStatusDot=createInstance('Frame',{Parent=
+CornerRadius=UDim.new(0,6)})rwStatusDot=createInstance('Frame',{Parent=
 statusChip,Size=UDim2.new(0,8,0,8),AnchorPoint=Vector2.new(0,0.5),Position=UDim2
 .new(0,14,0.5,0),BackgroundColor3=Color3.fromRGB(90,90,96),BorderSizePixel=0,
 ZIndex=21})createInstance('UICorner',{Parent=rwStatusDot,CornerRadius=UDim.new(1
@@ -17760,7 +17859,7 @@ new(0.5,1),Position=UDim2.new(0.5,0,1,-2),Size=UDim2.fromOffset(130,44),
 BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=0.12,BorderSizePixel=0
 })createInstance('UICorner',{Parent=pill,CornerRadius=UDim.new(1,0)})
 createInstance('UIGradient',{Parent=pill,Rotation=90,Color=ColorSequence.new(
-Color3.fromRGB(8,8,9),Color3.fromRGB(26,26,28))})local rim=createInstance(
+Color3.fromRGB(11,12,14),Color3.fromRGB(23,24,27))})local rim=createInstance(
 'UIStroke',{Parent=pill,Color=Color3.new(1,1,1),Thickness=1,Transparency=0.86})
 local scale=createInstance('UIScale',{Parent=pill})local avatar=createInstance(
 'ImageLabel',{Parent=pill,Name='Avatar',AnchorPoint=Vector2.new(0,0.5),Position=
@@ -17771,7 +17870,7 @@ CornerRadius=UDim.new(1,0)})local ring=createInstance('UIStroke',{Parent=avatar,
 Color=visColor(p),Thickness=1.25})local name=createInstance('TextLabel',{Parent=
 pill,Name='Name',BackgroundTransparency=1,Position=UDim2.fromOffset(43,5),Size=
 UDim2.new(1,-55,0,16),FontFace=Font.new(VIS_FONT,Enum.FontWeight.Bold),TextSize=
-13,TextColor3=Color3.fromRGB(242,242,244),TextXAlignment=Enum.TextXAlignment.
+13,TextColor3=Color3.fromRGB(255,255,255),TextXAlignment=Enum.TextXAlignment.
 Left,TextTruncate=Enum.TextTruncate.AtEnd})local sub=createInstance('TextLabel',
 {Parent=pill,Name='Sub',BackgroundTransparency=1,Position=UDim2.fromOffset(43,20
 ),Size=UDim2.new(1,-55,0,13),FontFace=Font.new(VIS_FONT,Enum.FontWeight.Medium),
@@ -17782,7 +17881,7 @@ pill,Name='Health',Position=UDim2.fromOffset(43,35),Size=UDim2.new(1,-57,0,2),
 BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=0.86,BorderSizePixel=0
 })createInstance('UICorner',{Parent=track,CornerRadius=UDim.new(1,0)})local fill
 =createInstance('Frame',{Parent=track,Size=UDim2.fromScale(1,1),BackgroundColor3
-=Color3.fromRGB(78,229,154),BorderSizePixel=0})createInstance('UICorner',{Parent
+=Color3.fromRGB(255,255,255),BorderSizePixel=0})createInstance('UICorner',{Parent
 =fill,CornerRadius=UDim.new(1,0)})entry.name=name entry.sub=sub entry.track=
 track entry.fill=fill end local function visNameWidth(entry,text)entry.widths=
 entry.widths or{}local w=entry.widths[text]if w then return w end entry.widths[
@@ -17796,8 +17895,8 @@ then hp=math.clamp(hum.Health/hum.MaxHealth,0,1)end entry.name.Text=p.
 DisplayName entry.sub.Text=dist>0 and(dist..' studs')or'nearby'local w=math.max(
 visNameWidth(entry,p.DisplayName),62)entry.pill.Size=UDim2.fromOffset(math.min(
 270,math.ceil(w*1.15)+57),44)entry.ring.Color=col entry.fill.Size=UDim2.
-fromScale(hp,1)entry.fill.BackgroundColor3=hp>0.6 and Color3.fromRGB(78,229,154)
-or hp>0.3 and Color3.fromRGB(255,170,64)or Color3.fromRGB(255,92,92)entry.scale.
+fromScale(hp,1)entry.fill.BackgroundColor3=hp>0.6 and Color3.fromRGB(255,255,255)
+or hp>0.3 and Color3.fromRGB(255,255,255)or Color3.fromRGB(255,92,92)entry.scale.
 Scale=math.clamp(1-(dist-40)/400,0.62,1)local fade=math.clamp((dist-80)/500,0,
 0.45)entry.pill.BackgroundTransparency=0.12+fade entry.rim.Transparency=0.86+
 fade*0.3 entry.name.TextTransparency=fade entry.sub.TextTransparency=fade entry.
@@ -18105,7 +18204,7 @@ pcall(function()uid=plr.UserId end)if uid==0 then return end if on then sel[uid]
 pcall(nvVcClear,uid)end end local function makePlayerRow(plr)local row=
 createInstance('Frame',{BackgroundColor3=Color3.new(1,1,1),
 BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.new(1,0,0,46),Visible=true
-,ZIndex=21})createInstance('UICorner',{Parent=row,CornerRadius=UDim.new(0,12)})
+,ZIndex=21})createInstance('UICorner',{Parent=row,CornerRadius=UDim.new(0,6)})
 local face=createInstance('ImageLabel',{Parent=row,BackgroundColor3=Color3.
 fromRGB(40,40,44),BorderSizePixel=0,Position=UDim2.new(0,10,0.5,-15),Size=UDim2.
 new(0,30,0,30),ZIndex=22})createInstance('UICorner',{Parent=face,CornerRadius=
@@ -18254,8 +18353,7 @@ LightInfluence=0,Size=UDim2.new(0,160,0,52),StudsOffsetWorldSpace=Vector3.new(0,
 2.2,0),Adornee=part,Parent=_nvL.coreGui})local frame=createInstance('Frame',{
 Parent=bb,AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.5,0,0.5,0),Size=
 UDim2.new(1,0,1,0),BackgroundColor3=C.PANEL,BackgroundTransparency=0.18,
-BorderSizePixel=0})createInstance('UICorner',{Parent=frame,CornerRadius=UDim.
-new(0,10)})local stroke=createInstance('UIStroke',{Parent=frame,Color=C.ACCENT,
+BorderSizePixel=0})createInstance('UICorner',{Parent=frame,CornerRadius=UDim.new(0,6)})local stroke=createInstance('UIStroke',{Parent=frame,Color=C.ACCENT,
 Thickness=1.2,Transparency=0.15})local lblName=createInstance('TextLabel',{
 Parent=frame,Name='WPName',BackgroundTransparency=1,Position=UDim2.new(0,26,0,4)
 ,Size=UDim2.new(1,-34,0,18),Font=Enum.Font.GothamBold,TextSize=13,TextColor3=
@@ -20836,7 +20934,7 @@ _nvL.lp:GetMouse()_hoverGui=createInstance('ScreenGui')_G._nv_stealthParent(
 _hoverGui)local label=createInstance('TextLabel',{Parent=_hoverGui,Size=UDim2.
 new(0,200,0,40),BackgroundTransparency=0,BackgroundColor3=Color3.fromRGB(26,28,
 38),TextColor3=Color3.new(1,1,1),TextSize=13,Font=font,Visible=false})local
-corner=createInstance('UICorner',{Parent=label,CornerRadius=UDim.new(0,10)})
+corner=createInstance('UICorner',{Parent=label,CornerRadius=UDim.new(0,6)})
 _hoverConn=runService.RenderStepped:Connect(function()local target=mouse.Target
 local found=false if target and target.Parent then local player=game:GetService(
 'Players'):GetPlayerFromCharacter(target.Parent)if player and player~=_nvL.lp
@@ -21515,8 +21613,7 @@ chip(parent,size)local f=createInstance('Frame',{Parent=parent,Name='Pill',
 AutomaticSize=Enum.AutomaticSize.X,Size=UDim2.fromOffset(0,size),
 BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=0.12,BorderSizePixel=0
 })createInstance('UICorner',{Parent=f,CornerRadius=UDim.new(1,0)})
-createInstance('UIGradient',{Parent=f,Rotation=90,Color=ColorSequence.new(Color3
-.fromRGB(8,8,9),Color3.fromRGB(26,26,28))})createInstance('UIStroke',{Parent=f,
+createInstance('UIGradient',{Parent=f,Rotation=90,Color=ColorSequence.new(Color3.fromRGB(11,12,14),Color3.fromRGB(23,24,27))})createInstance('UIStroke',{Parent=f,
 Color=Color3.new(1,1,1),Thickness=1,Transparency=0.86})createInstance(
 'UIPadding',{Parent=f,PaddingLeft=UDim.new(0,6),PaddingRight=UDim.new(0,11)})
 createInstance('UIListLayout',{Parent=f,FillDirection=Enum.FillDirection.
@@ -21537,7 +21634,7 @@ local pill=chip(bb,24)pill.AnchorPoint=Vector2.new(0.5,0.5)pill.Position=UDim2.
 fromScale(0.5,0.5)local dot=createInstance('Frame',{Parent=pill,LayoutOrder=1,
 Size=UDim2.fromOffset(8,8),BackgroundColor3=tint(),BorderSizePixel=0})
 createInstance('UICorner',{Parent=dot,CornerRadius=UDim.new(1,0)})local name=
-text(pill,2,12,Enum.FontWeight.Bold,Color3.fromRGB(242,242,244))name.Text=label
+text(pill,2,12,Enum.FontWeight.Bold,Color3.fromRGB(255,255,255))name.Text=label
 local far=text(pill,3,11,Enum.FontWeight.Medium,Color3.fromRGB(154,154,162))
 count+=1 set[d]={bb=bb,spot=spot,dot=dot,far=far,scale=createInstance('UIScale',
 {Parent=pill})}end for _,d in workspace:GetDescendants()do pcall(track,d)end
@@ -21599,7 +21696,7 @@ local pill=chip(layer,34)pill.Visible=false local face=createInstance(
 BackgroundColor3=Color3.fromRGB(40,40,44),BorderSizePixel=0})createInstance(
 'UICorner',{Parent=face,CornerRadius=UDim.new(1,0)})local ring=createInstance(
 'UIStroke',{Parent=face,Color=tint(),Thickness=1.25})local name=text(pill,2,13,
-Enum.FontWeight.Bold,Color3.fromRGB(242,242,244))local user=text(pill,3,11,Enum.
+Enum.FontWeight.Bold,Color3.fromRGB(255,255,255))local user=text(pill,3,11,Enum.
 FontWeight.Medium,Color3.fromRGB(154,154,162))local shown local conn=runService.
 RenderStepped:Connect(function()local hit=mouse.Target local model=hit and hit:
 FindFirstAncestorOfClass('Model')local p=model and players:
@@ -21825,7 +21922,7 @@ __modImpl()return function(env)local C=env.C local _cs=env._cs local
 createInstance=env.createInstance local makeFloatingPanel=env.makeFloatingPanel
 local makePanelTitleBar=env.makePanelTitleBar local BOLD,MEDIUM=Enum.Font.
 GothamBold,Enum.Font.GothamMedium local WHITE=Color3.new(1,1,1)local BLACK=
-Color3.new(0,0,0)local SUBTLE=Color3.fromRGB(150,150,156)local textService=game:
+Color3.new(0,0,0)local SUBTLE=Color3.fromRGB(146,150,156)local textService=game:
 GetService('TextService')local function text(parent,value,font,size,color,props)
 local l=createInstance('TextLabel',{Parent=parent,BackgroundTransparency=1,
 BorderSizePixel=0,Font=font,TextSize=size,TextColor3=color,TextXAlignment=Enum.
@@ -21834,7 +21931,7 @@ TextTruncate.AtEnd,Text=value,ZIndex=160})for k,v in props or{}do l[k]=v end
 return l end local function frame(parent,props)local f=createInstance('Frame',{
 Parent=parent,BackgroundTransparency=1,BorderSizePixel=0,ZIndex=158})for k,v in
 props or{}do f[k]=v end return f end local function corner(parent,r)
-createInstance('UICorner',{Parent=parent,CornerRadius=r and UDim.new(0,r)or UDim
+createInstance('UICorner',{Parent=parent,CornerRadius=r and UDim.new(0,_G._nv_sq(r))or UDim
 .new(1,0)})end local function lift(obj,z)if obj:IsA('GuiObject')then obj.ZIndex=
 z end for _,d in obj:GetDescendants()do if d:IsA('GuiObject')then d.ZIndex=z+1
 end end end local function button(parent,order,b,small)local kit=_G._nv_kit
@@ -21845,7 +21942,7 @@ width,size,function()task.spawn(b.run)end)if small then kit.icon(btn,b.icon,14,8
 ,8,C.TEXT)else if b.icon then kit.icon(btn,b.icon,14,14,9,C.TEXT)end kit.text(
 btn,b.label,BOLD,12,C.TEXT,b.icon and 34 or 14,0,width-(b.icon and 40 or 20),32)
 end else btn=createInstance('TextButton',{Parent=parent,AutoButtonColor=false,
-BackgroundColor3=Color3.fromRGB(40,40,43),Size=UDim2.fromOffset(width,32),Font=
+BackgroundColor3=Color3.fromRGB(37,38,42),Size=UDim2.fromOffset(width,32),Font=
 BOLD,TextSize=12,TextColor3=C.TEXT,Text=b.label})corner(btn,16)btn.Activated:
 Connect(function()task.spawn(b.run)end)end btn.LayoutOrder=order lift(btn,161)
 return btn end local function flag(parent,color)local tile=createInstance(
@@ -21862,7 +21959,7 @@ frame(parent,{LayoutOrder=2,Size=UDim2.new(1,0,0,26)})local shown=math.min(#ids,
 BackgroundColor3=Color3.fromRGB(40,40,44),BorderSizePixel=0,Position=UDim2.
 fromOffset((i-1)*19,0),Size=UDim2.fromOffset(26,26),Image=
 'rbxthumb://type=AvatarHeadShot&id='..ids[i]..'&w=48&h=48',ZIndex=160+i})corner(
-img)createInstance('UIStroke',{Parent=img,Color=Color3.fromRGB(18,18,20),
+img)createInstance('UIStroke',{Parent=img,Color=Color3.fromRGB(23,24,27),
 Thickness=2})end if#ids>shown then text(row,'+'..(#ids-shown),BOLD,12,SUBTLE,{
 Position=UDim2.fromOffset(shown*19+14,0),Size=UDim2.fromOffset(60,26),ZIndex=170
 })end return row end local function inlineRow(parent,i,r,boxed)local row=frame(
@@ -22314,7 +22411,7 @@ lighting.ExposureCompensation=1.2 return function()fx:Destroy()lighting.Ambient=
 look.Ambient lighting.ExposureCompensation=look.ExposureCompensation end end)
 local function colour(s)s=tostring(s or''):lower()local named={red=Color3.
 fromRGB(255,80,80),orange=Color3.fromRGB(255,150,60),yellow=Color3.fromRGB(255,
-220,80),green=Color3.fromRGB(80,220,120),blue=Color3.fromRGB(70,150,255),purple=
+220,80),green=Color3.fromRGB(255,255,255),blue=Color3.fromRGB(255,255,255),purple=
 Color3.fromRGB(160,100,255),pink=Color3.fromRGB(255,110,200),white=Color3.new(1,
 1,1),black=Color3.new(0,0,0),gray=Color3.fromRGB(140,140,140)}if named[s]then
 return named[s]end local hex=s:match('^#?(%x%x%x%x%x%x)$')if hex then return
@@ -23479,7 +23576,7 @@ table.move(moved,1,#moved,cmdStart,cmdReg)end end)()local inputCard=
 createInstance('Frame',{Parent=panel,Name='CommandSearch',Position=UDim2.
 fromOffset(2,78),Size=UDim2.new(1,-4,0,38),BackgroundColor3=Color3.new(1,1,1),
 BackgroundTransparency=0.84,BorderSizePixel=0,ZIndex=15})createInstance(
-'UICorner',{Parent=inputCard,CornerRadius=UDim.new(0,10)})local searchGradient=
+'UICorner',{Parent=inputCard,CornerRadius=UDim.new(0,6)})local searchGradient=
 createInstance('UIGradient',{Parent=inputCard,Rotation=90,Color=ColorSequence.
 new(Color3.fromRGB(50,50,50),Color3.fromRGB(35,35,35))})local icStroke=
 createInstance('UIStroke',{Parent=inputCard,Color=C.STROKE,Transparency=0.75})
@@ -23521,12 +23618,12 @@ catCountLbls={}local categoryList=createInstance('Frame',{Parent=panel,Name=
 'CommandCategories',BorderSizePixel=0,Position=UDim2.fromOffset(2,124),Size=
 UDim2.new(0,122,1,-126),BackgroundColor3=Color3.new(1,1,1),
 BackgroundTransparency=0.955,ZIndex=13})createInstance('UICorner',{Parent=
-categoryList,CornerRadius=UDim.new(0,14)})do local edge=createInstance(
+categoryList,CornerRadius=UDim.new(0,6)})do local edge=createInstance(
 'UIStroke',{Parent=categoryList,Color=Color3.new(1,1,1),Transparency=0.93,
 ApplyStrokeMode=Enum.ApplyStrokeMode.Border})end local catGlide=createInstance(
 'Frame',{Parent=categoryList,Name='Glide',BackgroundColor3=Color3.new(1,1,1),
 BackgroundTransparency=0.9,BorderSizePixel=0,ZIndex=14})createInstance(
-'UICorner',{Parent=catGlide,CornerRadius=UDim.new(0,8)})local catSettle=
+'UICorner',{Parent=catGlide,CornerRadius=UDim.new(0,6)})local catSettle=
 TweenInfo.new(0.3,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)local
 catSpring=TweenInfo.new(0.4,Enum.EasingStyle.Back,Enum.EasingDirection.Out)local
 catPainted=false local function refreshPills()for _,button in catPillBtns do
@@ -23566,7 +23663,7 @@ then _G._nv_pressable(button,0.95)end catPillBtns[i]=button end refreshPills()
 local pinnedCmds=_G._nv_pinnedCmds or{}_G._nv_pinnedCmds=pinnedCmds local
 PIN_SECTION_H=24 local FEATURED_CMD_KEYS={'reanim','togglefly','walkspeed',
 'stationarywalk','vcbooster','chatedit','vcbypasser'}local PINNED_BG=Color3.
-fromRGB(88,75,10)pcall(function()local path='Scars/pinned_cmds.json'if isfile
+fromRGB(37,38,42)pcall(function()local path='Scars/pinned_cmds.json'if isfile
 and isfile(path)then local hs=game:GetService('HttpService')local ok,data=pcall(
 hs.JSONDecode,hs,readfile(path))if ok and type(data)=='table'then for _,v in
 data do pinnedCmds[v]=true end end end end)local function savePinnedCmds()pcall(
@@ -23577,7 +23674,7 @@ JSONEncode(arr))end)end local AC_ROW_H=54 local MAX_AC=100 local acCard=
 createInstance('Frame',{Parent=scroll,BackgroundColor3=Color3.new(1,1,1),
 BackgroundTransparency=0.955,BorderSizePixel=0,Position=UDim2.new(0,1,0,1),Size=
 UDim2.new(1,-2,0,0),ZIndex=12,Visible=false})createInstance('UICorner',{Parent=
-acCard,CornerRadius=UDim.new(0,14)})do local edge=createInstance('UIStroke',{
+acCard,CornerRadius=UDim.new(0,6)})do local edge=createInstance('UIStroke',{
 Parent=acCard,Color=Color3.new(1,1,1),Transparency=0.93,ApplyStrokeMode=Enum.
 ApplyStrokeMode.Border})end local function _isHiddenUndoCmd(name)if name==
 'unlockcam'then return false end return type(name)=='string'and name:sub(1,2)==
@@ -23653,11 +23750,11 @@ BorderSizePixel=0,ClipsDescendants=true,Position=UDim2.new(0,6,0,(i-1)*AC_ROW_H)
 row,Name='Separator',AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,8,1,0),
 Size=UDim2.new(1,-16,0,1),BackgroundColor3=Color3.new(1,1,1),
 BackgroundTransparency=0.94,BorderSizePixel=0,ZIndex=14})end row.Visible=false
-row.ZIndex=13 createInstance('UICorner',{Parent=row,CornerRadius=UDim.new(0,10)}
+row.ZIndex=13 createInstance('UICorner',{Parent=row,CornerRadius=UDim.new(0,6)}
 )local pinnedBg=createInstance('Frame',{Parent=row,BackgroundColor3=Color3.
-fromRGB(88,75,10),BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.new(1,0,
+fromRGB(37,38,42),BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.new(1,0,
 1,0),Visible=false,ZIndex=13})createInstance('UICorner',{Parent=pinnedBg,
-CornerRadius=UDim.new(0,10)})local nameLbl=createInstance('TextLabel',{Parent=
+CornerRadius=UDim.new(0,6)})local nameLbl=createInstance('TextLabel',{Parent=
 row,BackgroundTransparency=1,Position=UDim2.new(0,12,0,5),Size=UDim2.new(1,-90,0
 ,22),Font=Enum.Font.GothamMedium,TextScaled=false,RichText=false,
 TextStrokeTransparency=1,TextSize=14,TextColor3=C.TEXT,TextXAlignment=Enum.
@@ -23716,7 +23813,7 @@ _nvToggleCmd)~='function'then return end togBusy=true local turnOn=not
 cmdIsActive(cname)lastTogCmd=cname setTogVisual(turnOn,true)pcall(_G.
 _nvToggleCmd,cname)togBusy=false end)end local function refreshStarVisual(
 cmdName)if pinnedCmds[cmdName]then tween(starBtn,TweenInfo.new(0.18,Enum.
-EasingStyle.Quint),{ImageColor3=Color3.fromRGB(255,200,40),ImageTransparency=0})
+EasingStyle.Quint),{ImageColor3=Color3.fromRGB(255,255,255),ImageTransparency=0})
 pinnedBg.BackgroundColor3=PINNED_BG tween(pinnedBg,TweenInfo.new(0.18,Enum.
 EasingStyle.Quint),{BackgroundTransparency=0.82})else tween(starBtn,TweenInfo.
 new(0.18,Enum.EasingStyle.Quint),{ImageColor3=C.DIM,ImageTransparency=0.4})
@@ -23841,7 +23938,7 @@ fill)local _wv=r.row.Visible r.row.Visible=true _place(r.row,6,yOff,_wv)r.
 nameLbl.Text=m.display or''r.descLbl.Text=m.desc or''if r.bbRefreshText then r.
 bbRefreshText(cname)end if r.bindToggle then r.bindToggle(m)end r.pinnedBg.
 BackgroundColor3=PINNED_BG if pinnedCmds[cname]then r.pinnedBg.
-BackgroundTransparency=0.82 r.starBtn.ImageColor3=Color3.fromRGB(255,200,40)r.
+BackgroundTransparency=0.82 r.starBtn.ImageColor3=Color3.fromRGB(255,255,255)r.
 starBtn.ImageTransparency=0 else r.pinnedBg.BackgroundTransparency=1 r.starBtn.
 ImageColor3=C.DIM r.starBtn.ImageTransparency=0.4 end yOff=yOff+AC_ROW_H end if
 hasPinned then local _wv=pinnedHeader.Visible pinnedHeader.Visible=true _place(
@@ -23852,7 +23949,7 @@ orderedMatches[i2]local _wv=r.row.Visible r.row.Visible=true _place(r.row,6,yOff
 ,_wv)r.nameLbl.Text=m.display or''r.descLbl.Text=m.desc or''if r.bbRefreshText
 then r.bbRefreshText(m.fill:match('^(%S+)')or m.fill)end if r.bindToggle then r.
 bindToggle(m)end r.pinnedBg.BackgroundColor3=PINNED_BG r.pinnedBg.
-BackgroundTransparency=0.82 r.starBtn.ImageColor3=Color3.fromRGB(255,200,40)r.
+BackgroundTransparency=0.82 r.starBtn.ImageColor3=Color3.fromRGB(255,255,255)r.
 starBtn.ImageTransparency=0 yOff=yOff+AC_ROW_H end if(hasFeatured or hasPinned)
 and hasUnpinned then local _wv=allHeader.Visible allHeader.Visible=true _place(
 allHeader,0,yOff,_wv)local catLabel='ALL'if selectedCat then for _,d in catDefs
@@ -24099,7 +24196,7 @@ text(tags,'Tag',textValue,11,C.TEXT)chip.BackgroundColor3=SPOT_WHITE chip.
 BackgroundTransparency=0.9 chip.Size=UDim2.fromOffset(0,22)chip.AutomaticSize=
 Enum.AutomaticSize.X chip.TextXAlignment=Enum.TextXAlignment.Center chip.
 TextTruncate=Enum.TextTruncate.None chip.LayoutOrder=order_ createInstance(
-'UICorner',{Parent=chip,CornerRadius=UDim.new(0,8)})local pad=createInstance(
+'UICorner',{Parent=chip,CornerRadius=UDim.new(0,6)})local pad=createInstance(
 'UIPadding',{Parent=chip,PaddingLeft=UDim.new(0,9),PaddingRight=UDim.new(0,9)})
 return chip end local selectSerial=0 local function select(p,animate)if not p or
 not entries[p]then return end local changed=selected~=p selected=p if not
@@ -24263,7 +24360,7 @@ openEditableImage(asset))if not best and sampleCoverFromDisk then best=
 sampleCoverFromDisk()end return best and punchCoverColor(best)or nil end
 local function paintCoverEmit(col)lastCoverColor=col if not musicImmersive then
 col=nil end for _,item in musicCoverGlows do local glow=item.frame if glow and
-glow.Parent then if col then local dark=col:Lerp(Color3.fromRGB(12,12,14),0.45)
+glow.Parent then if col then local dark=col:Lerp(Color3.fromRGB(11,12,14),0.45)
 glow.BackgroundColor3=col local g=glow:FindFirstChildOfClass('UIGradient')if g
 then g.Color=ColorSequence.new(col,dark)end tween(glow,T_COVER_GLOW,{
 BackgroundTransparency=item.bt})else tween(glow,T_COVER_GLOW,{
@@ -24418,7 +24515,7 @@ ZIndex=12})pcall(function()artBloom.Interactable=false end)local artRing=
 createInstance('Frame',{Parent=mediaStack,Name='ArtRing',BackgroundColor3=C.CARD
 ,BackgroundTransparency=0.35,BorderSizePixel=0,Position=UDim2.new(0,0,0,28),Size
 =UDim2.new(0,172,0,172),ZIndex=13})createInstance('UICorner',{Parent=artRing,
-CornerRadius=UDim.new(0,ART_CORNER)})local artStroke=createInstance('UIStroke',{
+CornerRadius=UDim.new(0,_G._nv_sq(ART_CORNER))})local artStroke=createInstance('UIStroke',{
 Parent=artRing,Color=C.STROKE,Thickness=1.5,Transparency=0.88})tabArtImg=
 createInstance('ImageLabel',{Parent=artRing,Name='AlbumArt',
 BackgroundTransparency=1,AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.5
@@ -24601,18 +24698,18 @@ local cards={}for c=1,3 do local card=createInstance('TextButton',{Parent=holder
 ,Name='Card_'..c,Text='',AutoButtonColor=false,BorderSizePixel=0,Position=UDim2.
 new((c-1)/3,c>1 and 4 or 0,0,20),Size=UDim2.new(1/3,-5,0,46),BackgroundColor3=
 WHITE,BackgroundTransparency=0.955,ZIndex=14})createInstance('UICorner',{Parent=
-card,CornerRadius=UDim.new(0,12)})local edge=createInstance('UIStroke',{Parent=
+card,CornerRadius=UDim.new(0,6)})local edge=createInstance('UIStroke',{Parent=
 card,Color=WHITE,Transparency=0.93,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
 local thumb=createInstance('Frame',{Parent=card,BackgroundColor3=Color3.fromRGB(
 44,44,48),BorderSizePixel=0,AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,
 7,0.5,0),Size=UDim2.fromOffset(32,32),ZIndex=15})createInstance('UICorner',{
-Parent=thumb,CornerRadius=UDim.new(0,8)})local note=createInstance('ImageLabel',
+Parent=thumb,CornerRadius=UDim.new(0,6)})local note=createInstance('ImageLabel',
 {Parent=thumb,BackgroundTransparency=1,ImageColor3=WHITE,ImageTransparency=0.45,
 AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2.
 fromOffset(15,15),ZIndex=16})_G._nv_setIcon(note,'note')local img=
 createInstance('ImageLabel',{Parent=thumb,BackgroundTransparency=1,Size=UDim2.
 fromScale(1,1),ScaleType=Enum.ScaleType.Crop,ZIndex=17})createInstance(
-'UICorner',{Parent=img,CornerRadius=UDim.new(0,8)})local title=createInstance(
+'UICorner',{Parent=img,CornerRadius=UDim.new(0,6)})local title=createInstance(
 'TextLabel',{Parent=card,BackgroundTransparency=1,Position=UDim2.fromOffset(47,7
 ),Size=UDim2.new(1,-55,0,16),Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.
 TEXT,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.
@@ -24665,9 +24762,8 @@ eyebrow.Visible=false end local X=SLEEVE_X+ART+DISC_OUT+22 mediaStack.Size=UDim2
 .new(1,0,1,0)mediaStack.ZIndex=13 artRing.Position=UDim2.fromOffset(SLEEVE_X,
 SLEEVE_Y)artRing.Size=UDim2.fromOffset(ART,ART)artRing.ZIndex=16 local
 ringCorner=artRing:FindFirstChildOfClass('UICorner')if ringCorner then
-ringCorner.CornerRadius=UDim.new(0,12)end local artCorner=tabArtImg:
-FindFirstChildOfClass('UICorner')if artCorner then artCorner.CornerRadius=UDim.
-new(0,11)end tabArtImg.ScaleType=Enum.ScaleType.Crop tabArtImg.ZIndex=17
+ringCorner.CornerRadius=UDim.new(0,6)end local artCorner=tabArtImg:
+FindFirstChildOfClass('UICorner')if artCorner then artCorner.CornerRadius=UDim.new(0,6)end tabArtImg.ScaleType=Enum.ScaleType.Crop tabArtImg.ZIndex=17
 artBloom.Visible=false tabTitleLbl.Position=UDim2.fromOffset(X,14)tabTitleLbl.
 Size=UDim2.new(1,-(X+16),0,28)tabTitleLbl.Font=Enum.Font.GothamBlack tabTitleLbl
 .TextWrapped=false tabTitleLbl.TextScaled=false tabTitleLbl.TextYAlignment=Enum.
@@ -25453,12 +25549,12 @@ local MP3_LIST_Y=MP3_SEARCH_Y+40+12 local tabBar=createInstance('Frame',{Parent=
 mp3Sec,Name='SrcTabBar',BackgroundColor3=C.CARD,BackgroundTransparency=1,
 BorderSizePixel=0,Position=UDim2.new(0,16,0,MP3_TAB_Y),Size=UDim2.new(1,-32,0,
 MP3_TAB_H),ZIndex=16,ClipsDescendants=true})createInstance('UICorner',{Parent=
-tabBar,CornerRadius=UDim.new(0,10)})local tabStroke=createInstance('UIStroke',{
+tabBar,CornerRadius=UDim.new(0,6)})local tabStroke=createInstance('UIStroke',{
 Parent=tabBar,Color=C.DIV,Thickness=1,Transparency=1})local tabPill=
 createInstance('Frame',{Parent=tabBar,BackgroundColor3=C.DIV,
 BackgroundTransparency=0.2,BorderSizePixel=0,Position=UDim2.new(0,2,0,2),Size=
 UDim2.new(1,-4,1,-4),ZIndex=17})createInstance('UICorner',{Parent=tabPill,
-CornerRadius=UDim.new(0,10)})local tabPillStroke=createInstance('UIStroke',{
+CornerRadius=UDim.new(0,6)})local tabPillStroke=createInstance('UIStroke',{
 Parent=tabPill,Color=C.DIV,Thickness=1,Transparency=0.85})local mp3TabIconRefs={
 }local mp3TabBtns={}local MP3_TAB_LABEL_W={SoundCloud=86,Playlists=66}do local
 ICONS_MAP={SoundCloud='globe',Playlists='note'}local function makeSrcTab(label)
@@ -25483,7 +25579,7 @@ mp3TabBtns do btn.Position=UDim2.new((i-1)*0.5,0,0,0)btn.Size=UDim2.new(0.5,0,1,
 'CanvasGroup',{Parent=mp3Sec,Name='ScSearchCard',BackgroundColor3=C.CARD,
 BackgroundTransparency=0.55,BorderSizePixel=0,Position=UDim2.new(0,16,0,
 MP3_SEARCH_Y),Size=UDim2.new(1,-32,0,40),GroupTransparency=0,ZIndex=15})
-createInstance('UICorner',{Parent=searchCard,CornerRadius=UDim.new(0,8)})local
+createInstance('UICorner',{Parent=searchCard,CornerRadius=UDim.new(0,6)})local
 searchStroke=createInstance('UIStroke',{Parent=searchCard,Color=C.STROKE,
 Thickness=1,Transparency=0.6,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})local
 scSearchBox=createInstance('TextBox',{Parent=searchCard,BackgroundTransparency=1
@@ -25503,7 +25599,7 @@ end end)local plHeaderCard=createInstance('CanvasGroup',{Parent=mp3Sec,Name=
 'PlHeaderCard',BackgroundColor3=C.CARD,BackgroundTransparency=0.55,
 BorderSizePixel=0,Position=UDim2.new(0,16,0,MP3_SEARCH_Y),Size=UDim2.new(1,-32,0
 ,40),GroupTransparency=1,ZIndex=15,Visible=false})createInstance('UICorner',{
-Parent=plHeaderCard,CornerRadius=UDim.new(0,8)})local plHeaderStroke=
+Parent=plHeaderCard,CornerRadius=UDim.new(0,6)})local plHeaderStroke=
 createInstance('UIStroke',{Parent=plHeaderCard,Color=C.STROKE,Thickness=1,
 Transparency=0.6,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})local plBackBtn=
 createInstance('TextButton',{Parent=plHeaderCard,Name='PlBackBtn',
@@ -25721,8 +25817,7 @@ gen=(tonumber(host:GetAttribute('CoverGen'))or 0)+1 host:SetAttribute('CoverGen'
 'ImageLabel')then ch:Destroy()end end if#assets<=1 then local img=
 createInstance('ImageLabel',{Parent=host,BackgroundTransparency=1,Size=UDim2.
 new(1,0,1,0),ScaleType=Enum.ScaleType.Crop,Image=assets[1]or'',ZIndex=(host.
-ZIndex or 14)+1})createInstance('UICorner',{Parent=img,CornerRadius=UDim.new(0,8
-)})if not assets[1]then _G._nv_setIcon(img,TAB_ART_FALLBACK)img.ImageColor3=
+ZIndex or 14)+1})createInstance('UICorner',{Parent=img,CornerRadius=UDim.new(0,6)})if not assets[1]then _G._nv_setIcon(img,TAB_ART_FALLBACK)img.ImageColor3=
 PLACEHOLDER_TINT end return end local slots={UDim2.new(0,0,0,0),UDim2.new(0.5,0,
 0,0),UDim2.new(0,0,0.5,0),UDim2.new(0.5,0,0.5,0)}for i=1,4 do local img=
 createInstance('ImageLabel',{Parent=host,BackgroundColor3=C.ELEVATED,
@@ -25768,7 +25863,7 @@ AutoButtonColor=false,ZIndex=13,LayoutOrder=i})createInstance('UICorner',{Parent
 Parent=row,BackgroundColor3=C.ELEVATED,BackgroundTransparency=0.15,
 BorderSizePixel=0,Position=UDim2.new(0,10,0.5,0),AnchorPoint=Vector2.new(0,0.5),
 Size=UDim2.new(0,28,0,28),ZIndex=14,ClipsDescendants=true})createInstance(
-'UICorner',{Parent=cover,CornerRadius=UDim.new(0,8)})fillMp3PlaylistCover(cover,
+'UICorner',{Parent=cover,CornerRadius=UDim.new(0,6)})fillMp3PlaylistCover(cover,
 pl)local nSongs=#(pl.songs or{})local nameLbl=createInstance('TextLabel',{Parent
 =row,BackgroundTransparency=1,Position=UDim2.new(0,46,0,4),Size=UDim2.new(1,-56,
 0,18),Font=font,TextSize=14,TextColor3=C.TEXT,TextXAlignment=Enum.TextXAlignment
@@ -25954,7 +26049,7 @@ createInstance('Frame',{Parent=mp3Sec,Name='Mp3Player',BackgroundColor3=C.CARD,
 BackgroundTransparency=1,BorderSizePixel=0,AnchorPoint=Vector2.new(0.5,1),
 Position=UDim2.new(0.5,0,1,-8),Size=UDim2.new(1,-32,0,144),ZIndex=13,
 ClipsDescendants=false,Active=true})createInstance('UICorner',{Parent=
-playerFrame,CornerRadius=UDim.new(0,10)})local pfStroke=createInstance(
+playerFrame,CornerRadius=UDim.new(0,6)})local pfStroke=createInstance(
 'UIStroke',{Parent=playerFrame,Color=C.STROKE,Thickness=1,Transparency=1})
 mp3TitleLbl=createInstance('TextLabel',{Parent=playerFrame,
 BackgroundTransparency=1,AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0
@@ -26174,7 +26269,7 @@ __modImpl()return function(env)local C=env.C local _nvClear=env._nvClear local
 _nvL=env._nvL local logo=env.logo local main=env.main local screen=env.screen
 local tabWindows=env.tabWindows local tween=env.tween local function ck(c)return
 math.round(c.R*255)*65536+math.round(c.G*255)*256+math.round(c.B*255)end local
-BASE={bg=Color3.fromRGB(18,18,20),panel=Color3.fromRGB(23,23,26),card=Color3.
+BASE={bg=Color3.fromRGB(23,24,27),panel=Color3.fromRGB(23,23,26),card=Color3.
 fromRGB(29,29,33),elevated=Color3.fromRGB(40,40,44),shine=Color3.fromRGB(255,255
 ,255),stroke=Color3.fromRGB(55,55,61),div=Color3.fromRGB(44,44,50),accent=Color3
 .fromRGB(230,30,30),action=Color3.fromRGB(255,60,60),danger=Color3.fromRGB(239,
@@ -26189,36 +26284,7 @@ overrides and overrides.btn,sb=overrides and overrides.sb,sliderAccent=overrides
 and overrides.sliderAccent,hideWallpaper=overrides and overrides.hideWallpaper,
 logoColor=overrides and overrides.logoColor,textColor=overrides and overrides.
 textColor,dimColor=overrides and overrides.dimColor,subColor=overrides and
-overrides.subColor,timeColor=overrides and overrides.timeColor}end local THEMES=
-{Fluent=makeTheme({bg=Color3.fromRGB(18,18,18),panel=Color3.fromRGB(23,23,23),
-card=Color3.fromRGB(29,29,29),elevated=Color3.fromRGB(40,40,40),overlay=Color3.
-fromRGB(15,15,15),shine=Color3.fromRGB(255,255,255),stroke=Color3.fromRGB(55,55,
-55),div=Color3.fromRGB(44,44,44),accent=Color3.fromRGB(226,226,226),action=
-Color3.fromRGB(238,238,238),glow=Color3.fromRGB(110,110,110),danger=Color3.
-fromRGB(239,68,68)},{textColor=Color3.fromRGB(244,244,244),dimColor=Color3.
-fromRGB(160,160,160),subColor=Color3.fromRGB(205,205,205),timeColor=Color3.
-fromRGB(190,190,190),sliderAccent=Color3.fromRGB(226,226,226),btn={grad=
-ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(40,40,40)),
-ColorSequenceKeypoint.new(1,Color3.fromRGB(18,18,18))}),stroke=Color3.fromRGB(55
-,55,55),bg=Color3.fromRGB(29,29,29)},sb={bg=Color3.fromRGB(23,23,23),str=Color3.
-fromRGB(55,55,55),cpSeq=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.
-fromRGB(34,34,34)),ColorSequenceKeypoint.new(0.4,Color3.fromRGB(23,23,23)),
-ColorSequenceKeypoint.new(1,Color3.fromRGB(18,18,18))})}}),Modern=makeTheme({bg=
-Color3.fromRGB(16,16,16),panel=Color3.fromRGB(18,18,18),card=Color3.fromRGB(28,
-28,28),elevated=Color3.fromRGB(40,40,40),overlay=Color3.fromRGB(12,12,12),shine=
-Color3.fromRGB(255,255,255),stroke=Color3.fromRGB(55,55,55),div=Color3.fromRGB(
-44,44,44),accent=Color3.fromRGB(226,226,226),action=Color3.fromRGB(238,238,238),
-glow=Color3.fromRGB(110,110,110),danger=Color3.fromRGB(239,68,68)},{
-hideWallpaper=true,textColor=Color3.fromRGB(244,244,244),dimColor=Color3.
-fromRGB(160,160,160),subColor=Color3.fromRGB(205,205,205),timeColor=Color3.
-fromRGB(190,190,190),sliderAccent=Color3.fromRGB(226,226,226),btn={grad=
-ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(40,40,40)),
-ColorSequenceKeypoint.new(1,Color3.fromRGB(16,16,16))}),stroke=Color3.fromRGB(55
-,55,55),bg=Color3.fromRGB(28,28,28)},sb={bg=Color3.fromRGB(18,18,18),str=Color3.
-fromRGB(55,55,55),cpSeq=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.
-fromRGB(28,28,28)),ColorSequenceKeypoint.new(0.4,Color3.fromRGB(18,18,18)),
-ColorSequenceKeypoint.new(1,Color3.fromRGB(16,16,16))})}})}THEMES.Dark=THEMES.
-Fluent local curPalKeys={}for _role,_c in BASE do curPalKeys[ck(_c)]=_role end
+overrides.subColor,timeColor=overrides and overrides.timeColor}end local THEMES=(function()local function c(r,g,b)return Color3.fromRGB(r,g,b)end local PAL={bg=c(23,24,27),panel=c(23,24,27),card=c(37,38,42),elevated=c(46,48,53),overlay=c(11,12,14),shine=c(255,255,255),stroke=c(58,60,66),div=c(52,54,59),accent=c(255,255,255),action=c(255,255,255),glow=c(146,150,156),danger=c(239,68,68)}local function build(hide)return makeTheme(PAL,{hideWallpaper=hide,textColor=c(255,255,255),subColor=c(209,211,214),dimColor=c(146,150,156),timeColor=c(146,150,156),sliderAccent=c(255,255,255),btn={grad=ColorSequence.new({ColorSequenceKeypoint.new(0,c(37,38,42)),ColorSequenceKeypoint.new(1,c(23,24,27))}),stroke=c(58,60,66),bg=c(37,38,42)},sb={bg=c(23,24,27),str=c(58,60,66),cpSeq=ColorSequence.new({ColorSequenceKeypoint.new(0,c(37,38,42)),ColorSequenceKeypoint.new(0.4,c(23,24,27)),ColorSequenceKeypoint.new(1,c(11,12,14))})}})end return{Fluent=build(nil),Modern=build(true)}end)()THEMES.Dark=THEMES.Fluent local curPalKeys={}for _role,_c in BASE do curPalKeys[ck(_c)]=_role end
 curPalKeys[ck(C.BG)]='bg'curPalKeys[ck(C.PANEL)]='panel'curPalKeys[ck(C.CARD)]=
 'card'curPalKeys[ck(C.ELEVATED)]='elevated'curPalKeys[ck(C.STROKE)]='stroke'
 curPalKeys[ck(C.DIV)]='div'if C.OVERLAY then curPalKeys[ck(C.OVERLAY)]='overlay'
@@ -26558,8 +26624,7 @@ or UDim2.new(),ZIndex=parent.ZIndex+1})return item end local function autoLabel(
 parent,name,value,size,color,order)local t=label(parent,name,value,size,color,
 nil,UDim2.new(0,0,1,0))t.AutomaticSize=Enum.AutomaticSize.X t.TextTruncate=Enum.
 TextTruncate.None t.LayoutOrder=order or 0 return t end local function round(
-item,radius)createInstance('UICorner',{Parent=item,CornerRadius=radius and UDim.
-new(0,radius)or UDim.new(1,0)})end local function stroke(item,transparency)local
+item,radius)createInstance('UICorner',{Parent=item,CornerRadius=radius and UDim.new(0,_G._nv_sq(radius))or UDim.new(1,0)})end local function stroke(item,transparency)local
 s=createInstance('UIStroke',{Parent=item,Color=WHITE,Transparency=transparency
 or 0.92,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})return s end local function
 icon(parent,id,position,size,color)if id==''then return nil end local img=
@@ -27065,7 +27130,7 @@ Text=labelText,ZIndex=14})local inputBg=createInstance('Frame',{Parent=row,
 AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-14,0.5,0),Size=UDim2.new(0,
 140,0,24),BackgroundColor3=C.CARD,BackgroundTransparency=0.55,BorderSizePixel=0,
 ZIndex=14,ClipsDescendants=true})createInstance('UICorner',{Parent=inputBg,
-CornerRadius=UDim.new(0,10)})local inputStroke=createInstance('UIStroke',{Parent
+CornerRadius=UDim.new(0,6)})local inputStroke=createInstance('UIStroke',{Parent
 =inputBg,Color=C.STROKE,Thickness=1,Transparency=0.3})local box=createInstance(
 'TextBox',{Parent=inputBg,BackgroundTransparency=1,Size=UDim2.new(1,-8,1,0),
 Position=UDim2.new(0,4,0,0),Font=font,TextSize=12,TextXAlignment=Enum.
@@ -27129,7 +27194,7 @@ Size=UDim2.new(1,0,0,36),ZIndex=13})local lbl=createInstance('TextLabel',{Parent
 createInstance('Frame',{Parent=row,AnchorPoint=Vector2.new(1,0.5),Position=UDim2
 .new(1,-14,0.5,0),Size=UDim2.new(0.62,0,0,24),BackgroundColor3=C.CARD,
 BackgroundTransparency=0.55,BorderSizePixel=0,ZIndex=14,ClipsDescendants=true})
-createInstance('UICorner',{Parent=inputBg,CornerRadius=UDim.new(0,10)})local
+createInstance('UICorner',{Parent=inputBg,CornerRadius=UDim.new(0,6)})local
 inputStroke=createInstance('UIStroke',{Parent=inputBg,Color=C.STROKE,Thickness=1
 ,Transparency=0.3})local box=createInstance('TextBox',{Parent=inputBg,
 BackgroundTransparency=1,Size=UDim2.new(1,-8,1,0),Position=UDim2.new(0,4,0,0),
@@ -27158,8 +27223,7 @@ BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.new(1,0,0,0),ZIndex=12,
 Visible=false})pages[name]=page pageHeights[name]=8 end local function
 polishCard(card)card.BackgroundColor3=Color3.new(1,1,1)card.
 BackgroundTransparency=0.94 card.BorderSizePixel=0 local corner=card:
-FindFirstChildOfClass('UICorner')if corner then corner.CornerRadius=UDim.new(0,
-12)end local stroke=card:FindFirstChildOfClass('UIStroke')if stroke then stroke.
+FindFirstChildOfClass('UICorner')if corner then corner.CornerRadius=UDim.new(0,6)end local stroke=card:FindFirstChildOfClass('UIStroke')if stroke then stroke.
 Enabled=false end for _,item in card:GetDescendants()do if item:IsA('TextLabel')
 or item:IsA('TextBox')then item.TextStrokeTransparency=1 item.TextTruncate=item:
 IsA('TextBox')and Enum.TextTruncate.None or Enum.TextTruncate.AtEnd if item.
@@ -27196,12 +27260,12 @@ IsA('TextLabel')then item:Destroy()end end for name,page in pages do pageHeights
 categoryBar=createInstance('Frame',{Parent=panel,Name='SettingsCategories',
 BorderSizePixel=0,Position=UDim2.fromOffset(2,78),Size=UDim2.new(0,120,1,-80),
 ZIndex=15,BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=0.955})
-createInstance('UICorner',{Parent=categoryBar,CornerRadius=UDim.new(0,14)})local
+createInstance('UICorner',{Parent=categoryBar,CornerRadius=UDim.new(0,6)})local
 barStroke=createInstance('UIStroke',{Parent=categoryBar,Color=Color3.new(1,1,1),
 Transparency=0.93,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})local glide=
 createInstance('Frame',{Parent=categoryBar,Name='Glide',BackgroundColor3=Color3.
 new(1,1,1),BackgroundTransparency=0.9,BorderSizePixel=0,ZIndex=16})
-createInstance('UICorner',{Parent=glide,CornerRadius=UDim.new(0,9)})local glyphs
+createInstance('UICorner',{Parent=glide,CornerRadius=UDim.new(0,6)})local glyphs
 ={General='settings',Style='brush',Privacy='shield',Tools='wrench'}local labels=
 {}local settle=TweenInfo.new(0.34,Enum.EasingStyle.Quint,Enum.EasingDirection.
 Out)local spring=TweenInfo.new(0.42,Enum.EasingStyle.Back,Enum.EasingDirection.
@@ -27520,14 +27584,13 @@ end)pcall(function()dim.Modal=false end)tween(card,TI(0.5,Enum.EasingStyle.Quint
 GroupTransparency=1})tween(dim,TI(0.4,Enum.EasingStyle.Quad,Enum.EasingDirection
 .Out),{BackgroundTransparency=1})task.delay(0.42,I.finish)end local ok,err=
 pcall(function()local kit=_G._nv_kit local lp=players.LocalPlayer local ts=game:
-GetService('TextService')local SUBTLE=kit.SUBTLE or Color3.fromRGB(150,150,156)
-local WHITE,INK=Color3.fromRGB(242,242,244),Color3.fromRGB(18,18,20)local mobile
+GetService('TextService')local SUBTLE=kit.SUBTLE or Color3.fromRGB(146,150,156)
+local WHITE,INK=Color3.fromRGB(255,255,255),Color3.fromRGB(23,24,27)local mobile
 =_isMobile==true local keyName=tostring(_nvL.sidebarKeybind or'K')local prefix=
 tostring(_nvL.commandPrefix or';')local CENTER,TOP=Enum.TextXAlignment.Center,
-Enum.TextYAlignment.Top local TINT={blue={Color3.fromRGB(13,40,51),Color3.
-fromRGB(64,186,255)},purple={Color3.fromRGB(38,28,62),Color3.fromRGB(168,120,255
-)},teal={Color3.fromRGB(14,46,40),Color3.fromRGB(56,224,186)},orange={Color3.
-fromRGB(62,36,16),Color3.fromRGB(255,150,50)}}_G._nv_glass(card,P(30))function I
+Enum.TextYAlignment.Top local TINT={blue={Color3.fromRGB(37,38,42),Color3.fromRGB(209,211,214)},purple={Color3.fromRGB(34,34,39),Color3.fromRGB(224,224,228
+)},teal={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},orange={Color3.
+fromRGB(38,38,43),Color3.fromRGB(196,196,204)}}_G._nv_glass(card,P(24))if _G._scars then _G._scars.makeMark(card,{size=P(18),position=UDim2.fromOffset(P(22),P(16)),zIndex=30}) I.label(card,'SCARS',Enum.Font.GothamBlack,TS(12),C.TEXT,P(46),P(16),P(80),P(18)).ZIndex=30 end function I
 .corner(f,r)createInstance('UICorner',{Parent=f,CornerRadius=r and UDim.new(0,r)
 or UDim.new(1,0)})end function I.rim(f,top)local r=createInstance('UIStroke',{
 Parent=f,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3.new(1,1,1),
@@ -27556,11 +27619,11 @@ BorderSizePixel=0,ZIndex=20})_G._nv_setThumb(face,lp.UserId,'AvatarHeadShot',150
 new(1,1,1),Transparency=0.86,Thickness=1})I.name=lp.DisplayName I.hello=I.label(
 pg,'Hello, '..I.name,Enum.Font.GothamBlack,TS(40),C.TEXT,P(24),P(86),W-P(48),P(
 48),CENTER)_G._nv_micro.gradientText(I.hello)I.label(pg,'Welcome to Scars '..
-tostring(_nv_version),Enum.Font.GothamBold,TS(16),C.TEXT,P(24),P(138),W-P(48),P(
-22),CENTER)local b=I.label(pg,
+tostring(_nv_version),Enum.Font.GothamBold,TS(15),C.TEXT,P(24),P(136),W-P(48),P(
+20),CENTER)local tagLbl=I.label(pg,'Every scar tells a story.',Enum.Font.GothamMedium,TS(12),Color3.fromRGB(209,211,214),P(40),P(156),W-P(80),P(18),CENTER)tagLbl.TextWrapped=true if _G._scars then _G._scars.bindTagline(tagLbl)end local b=I.label(pg,
 [[300+ commands, a music player, a player list and a script library, all one ]]
-..(mobile and'tap'or'key')..' away.',Enum.Font.GothamMedium,TS(14),SUBTLE,P(70),
-P(170),W-P(140),P(44),CENTER)b.TextWrapped=true b.TextYAlignment=TOP end I.anim[
+..(mobile and'tap'or'key')..' away.',Enum.Font.GothamMedium,TS(13),SUBTLE,P(70),
+P(178),W-P(140),P(44),CENTER)b.TextWrapped=true b.TextYAlignment=TOP end I.anim[
 1]=function(g)local words={'Hello','Hola','Bonjour','Hallo','Ciao','Hej','Aloha'
 }local n=1 I.hello.Text=words[1]..', '..I.name tween(I.hello,TI(0.2),{
 TextTransparency=0})while I.gen==g do task.wait(2.4)if I.gen~=g then break end
@@ -27578,7 +27641,7 @@ UDim2.fromOffset(P(80),P(80)),down=UDim2.fromOffset(P(70),P(70))}I.head(pg,
 end local fsz=#keyName<=2 and TS(30)or TS(17)local kw=math.max(P(84),math.ceil(I
 .textW(keyName,fsz,Enum.Font.GothamBold))+P(48))local base=createInstance(
 'Frame',{Parent=pg,Position=UDim2.fromOffset(math.floor((W-kw)/2),P(14)),Size=
-UDim2.fromOffset(kw,P(88)),BackgroundColor3=Color3.fromRGB(12,12,14),
+UDim2.fromOffset(kw,P(88)),BackgroundColor3=Color3.fromRGB(11,12,14),
 BorderSizePixel=0,ZIndex=20})I.corner(base,P(20))local edge=createInstance(
 'UIStroke',{Parent=base,Color=Color3.new(1,1,1),Transparency=0.9,Thickness=1})
 local face=I.tile(base,P(4),P(3),kw-P(8),P(72),P(17),Color3.fromRGB(62,62,66),
@@ -27592,22 +27655,11 @@ function I.pressKey()local k=I.key if not k then return end tween(k.face,TI(0.08
 ,Enum.EasingStyle.Quad),{[k.prop]=k.down})task.delay(0.14,function()tween(k.face
 ,TI(0.36,Enum.EasingStyle.Back),{[k.prop]=k.rest})end)end I.anim[2]=function(g)
 while I.gen==g do task.wait(1.3)if I.gen~=g then break end I.pressKey()end end I
-.build[3]=function(pg)local names={'Home','Commands','Players','Music','Scripts'
-,'Settings'}local icons={'home','apps','people','note','code','settings'}local iw,pad=P(60),P(6)local dw=#names*iw+pad*2 local x0=math.floor((W
--dw)/2)local dock=createInstance('Frame',{Parent=pg,Position=UDim2.fromOffset(x0
-,P(20)),Size=UDim2.fromOffset(dw,P(52)),BackgroundColor3=Color3.new(1,1,1),
-ZIndex=20})_G._nv_glass(dock,P(26))local cap=createInstance('Frame',{Parent=dock
-,BackgroundColor3=WHITE,BorderSizePixel=0,ZIndex=21,Size=UDim2.fromOffset(iw,P(
-40)),Position=UDim2.fromOffset(pad,pad)})I.corner(cap)I.dock={cap=cap,iw=iw,pad=
-pad,icons={},labels={}}for i,name in names do local ic=kit.icon(dock,icons[i],P(
-20),pad+(i-1)*iw+math.floor((iw-P(20))/2),pad+P(10),SUBTLE)ic.ZIndex=22 local lb
-=I.label(pg,name,Enum.Font.GothamMedium,TS(11),SUBTLE,x0+pad+(i-1)*iw-P(4),P(82)
-,iw+P(8),P(14),CENTER)lb.TextTruncate=Enum.TextTruncate.None I.dock.icons[i],I.
-dock.labels[i]=ic,lb end I.head(pg,'The dock',
-'Every page lives in the dock at the bottom of your screen. '..(mobile and'Tap'
-or'Click')..' an icon to jump straight to it.')end function I.dockSelect(i)local
-d=I.dock tween(d.cap,TI(0.45),{Position=UDim2.fromOffset(d.pad+(i-1)*d.iw,d.pad)
-})for n=1,#d.icons do tween(d.icons[n],TI(0.3),{ImageColor3=n==i and INK or
+.build[3]=function(pg)local names={'Home','Commands','Players','Music','Scripts','Settings','Skins','Tools'}local icons={'home','apps','people','note','code','settings','hanger','addcircle'}local iw,ih,pad,gap=P(30),P(22),P(5),P(2)local dw=iw+pad*2 local dh=#names*ih+(#names-1)*gap+pad*2+P(14)local x0=P(48)local y0=P(8)local scr=I.screen(pg)scr.Position=UDim2.fromOffset(math.floor((W-P(320))/2),P(6))local dock=createInstance('Frame',{Parent=scr,Position=UDim2.fromOffset(P(10),P(8)),Size=UDim2.fromOffset(dw,P(106)),BackgroundColor3=Color3.new(1,1,1),ZIndex=22})_G._nv_glass(dock,P(10),true)if _G._scars then _G._scars.makeMark(dock,{size=P(10),anchor=Vector2.new(0.5,0),position=UDim2.new(0.5,0,0,P(4)),zIndex=24})end local cap=createInstance('Frame',{Parent=dock,BackgroundColor3=Color3.fromRGB(46,48,53),BorderSizePixel=0,ZIndex=23,Size=UDim2.fromOffset(iw,P(18)),Position=UDim2.fromOffset(pad,P(18))})I.corner(cap,P(6))local pip=createInstance('Frame',{Parent=cap,AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,2,0.5,0),Size=UDim2.fromOffset(2,P(10)),BackgroundColor3=Color3.fromRGB(255,255,255),BorderSizePixel=0,ZIndex=24})I.corner(pip)I.dock={cap=cap,iw=iw,ih=P(18),gap=P(3),pad=pad,top=P(18),icons={},labels={}}for i=1,4 do local ic=kit.icon(dock,icons[i],P(12),pad+math.floor((iw-P(12))/2),P(18)+(i-1)*(P(18)+P(3))+P(3),SUBTLE)ic.ZIndex=24 local lb=I.label(scr,names[i],Enum.Font.GothamMedium,TS(11),SUBTLE,P(10)+dw+P(12),P(18)+(i-1)*(P(18)+P(3)),P(120),P(18))I.dock.icons[i],I.dock.labels[i]=ic,lb end I.head(pg,'The vertical dock',
+'Every page lives in the vertical dock on the left of your screen. '..(mobile and'Tap'
+or'Hover or click')..' an icon to jump straight to it.')end function I.dockSelect(i)local
+d=I.dock tween(d.cap,TI(0.45),{Position=UDim2.fromOffset(d.pad,d.top+(i-1)*(d.ih+d.gap))
+})for n=1,#d.icons do tween(d.icons[n],TI(0.3),{ImageColor3=n==i and WHITE or
 SUBTLE})tween(d.labels[n],TI(0.3),{TextColor3=n==i and C.TEXT or SUBTLE})end end
 I.anim[3]=function(g)local i=1 while I.gen==g do I.dockSelect(i)task.wait(1.15)i
 =i%#I.dock.icons+1 end end I.build[4]=function(pg)local bw,bh=P(380),P(52)local
@@ -27852,11 +27904,10 @@ __DARKLUA_BUNDLE_MODULES.cache.ba=v end return v.c end end   do local function
 __modImpl()return function(env)local C=env.C local _cs=env._cs local _nvL=env.
 _nvL local createInstance=env.createInstance local tween=env.tween local kit=_G.
 _nv_kit if not(kit and _G._nv_decks)then return end local function build()local
-SUBTLE=kit.SUBTLE local WHITE,INK,PLAIN=Color3.fromRGB(242,242,244),Color3.
-fromRGB(18,18,20),Color3.new(1,1,1)local TEAL,TEAL_INK=Color3.fromRGB(14,46,40),
-Color3.fromRGB(56,224,186)local BLUE,BLUE_INK=Color3.fromRGB(13,40,51),Color3.
-fromRGB(64,186,255)local PURPLE,PURPLE_INK=Color3.fromRGB(38,28,62),Color3.
-fromRGB(168,120,255)local quick=TweenInfo.new(0.22,Enum.EasingStyle.Quint,Enum.
+SUBTLE=kit.SUBTLE local WHITE,INK,PLAIN=Color3.fromRGB(255,255,255),Color3.fromRGB(23,24,27),Color3.new(1,1,1)local TEAL,TEAL_INK=Color3.fromRGB(37,38,42),
+Color3.fromRGB(255,255,255)local BLUE,BLUE_INK=Color3.fromRGB(37,38,42),Color3.
+fromRGB(255,255,255)local PURPLE,PURPLE_INK=Color3.fromRGB(37,38,42),Color3.
+fromRGB(255,255,255)local quick=TweenInfo.new(0.22,Enum.EasingStyle.Quint,Enum.
 EasingDirection.Out)local slideInfo=TweenInfo.new(0.7,Enum.EasingStyle.Quint,
 Enum.EasingDirection.Out)local textService=game:GetService('TextService')local
 uis=game:GetService('UserInputService')local deck={}_G._nv_decks[4]=deck local _
@@ -27890,7 +27941,7 @@ Connect(function()tween(i,quick,{ImageColor3=PLAIN})end)b.MouseLeave:Connect(
 function()tween(i,quick,{ImageColor3=b:GetAttribute('Rest')or C.SUB})end)if _G.
 _nv_pressable then pcall(_G._nv_pressable,b,0.86)end if onClick then b.Activated
 :Connect(onClick)end return b,i end local function round(obj,r)createInstance(
-'UICorner',{Parent=obj,CornerRadius=r and UDim.new(0,r)or UDim.new(1,0)})end do
+'UICorner',{Parent=obj,CornerRadius=r and UDim.new(0,_G._nv_sq(r))or UDim.new(1,0)})end do
 local W=214 local card=kit.card(deck,'Volume','tr',0,0,W,46)local icon=kit.icon(
 card,'speaker',18,16,14,C.TEXT)local muteBtn=createInstance('TextButton',{Parent
 =card,Text='',AutoButtonColor=false,BackgroundTransparency=1,Position=UDim2.
@@ -27952,7 +28003,7 @@ createInstance('ImageLabel',{Parent=disc,Name='Label',AnchorPoint=Vector2.new(
 BackgroundColor3=Color3.fromRGB(58,58,64),BorderSizePixel=0,ScaleType=Enum.
 ScaleType.Crop,Image='',ZIndex=17})round(label)local hole=createInstance('Frame'
 ,{Parent=disc,AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5)
-,Size=UDim2.fromOffset(8,8),BackgroundColor3=Color3.fromRGB(12,12,14),
+,Size=UDim2.fromOffset(8,8),BackgroundColor3=Color3.fromRGB(11,12,14),
 BorderSizePixel=0,ZIndex=18})round(hole)local sheen=createInstance('Frame',{
 Parent=card})sheen:SetAttribute('NoFlex',true)sheen.Name='VinylSheen'sheen.
 AnchorPoint=Vector2.new(0.5,0.5)sheen.Position=home sheen.Size=disc.Size sheen.
@@ -28439,12 +28490,10 @@ env._nvL local createInstance=env.createInstance local tween=env.tween local kit
 205)}local tw=type(tween)=='function'and tween or function(o,i,g)local t=
 tweenService:Create(o,i,g)t:Play()return t end local function toast(title,text,d
 )if type(_nvL.notify)=='function'then pcall(_nvL.notify,title,text,d)end end
-local SUBTLE,TEXT,SUB=kit.SUBTLE,Cx.TEXT,Cx.SUB local K={PILL=Color3.fromRGB(242
-,242,244),INK=Color3.fromRGB(18,18,20),RED=Color3.fromRGB(255,96,96),RED_BG=
-Color3.fromRGB(62,20,24),BLUE=Color3.fromRGB(64,186,255),YELLOW=Color3.fromRGB(
-245,197,66),YELLOW_BG=Color3.fromRGB(56,46,12),GREEN=Color3.fromRGB(72,214,140),
-SCRIM=Color3.fromRGB(10,10,12),PURPLE=Color3.fromRGB(168,120,255),PURPLE_BG=
-Color3.fromRGB(38,28,62),TRACK=Color3.fromRGB(58,58,62),GAP=8,CELL_R=16,LIST_Y=
+local SUBTLE,TEXT,SUB=kit.SUBTLE,Cx.TEXT,Cx.SUB local K={PILL=Color3.fromRGB(255,255,255),INK=Color3.fromRGB(23,24,27),RED=Color3.fromRGB(255,96,96),RED_BG=
+Color3.fromRGB(62,20,24),BLUE=Color3.fromRGB(255,255,255),YELLOW=Color3.fromRGB(255,255,255),YELLOW_BG=Color3.fromRGB(37,38,42),GREEN=Color3.fromRGB(255,255,255),
+SCRIM=Color3.fromRGB(10,10,12),PURPLE=Color3.fromRGB(255,255,255),PURPLE_BG=
+Color3.fromRGB(37,38,42),TRACK=Color3.fromRGB(58,58,62),GAP=8,CELL_R=16,LIST_Y=
 88,SHELF_W=520,SHELF_H=420,DETAIL_W=330,DETAIL_H=420,quick=TweenInfo.new(0.22,
 Enum.EasingStyle.Quint,Enum.EasingDirection.Out)}local S={provider='scriptblox',
 scope='universal',keyless=false,committed=nil,serial=0,typing=0,detailSerial=0,
@@ -28471,7 +28520,7 @@ function U.centerIcon(parent,name,size,color,cy)local i=U.icon(parent,name,size,
 0.5)return i end function U.restSize(c)return c:GetAttribute('RestW')or c.Size.X
 .Offset,c:GetAttribute('RestH')or c.Size.Y.Offset end function U.round(o,r)local
 c=o:FindFirstChildOfClass('UICorner')or createInstance('UICorner',{Parent=o})c.
-CornerRadius=r and UDim.new(0,r)or UDim.new(1,0)end function U.fade(keys)local
+CornerRadius=r and UDim.new(0,_G._nv_sq(r))or UDim.new(1,0)end function U.fade(keys)local
 seq={}for _,k in keys do seq[#seq+1]=NumberSequenceKeypoint.new(k[1],k[2])end
 return NumberSequence.new(seq)end function U.paintChip(button,label,on,iconImg)
 button.BackgroundColor3=on and K.PILL or Color3.new(1,1,1)local g=button:
@@ -28834,10 +28883,8 @@ card:SetAttribute('LayoutRev',2)Dt.body=createInstance('Frame',{Parent=Dt.card,
 Name='Body',BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.fromScale(1,1)
 ,ZIndex=20})Dt.body:SetAttribute('NoFlex',true)Dt.LINE=15 Dt.OUT=TweenInfo.new(
 0.12,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)Dt.KEN=TweenInfo.new(18,Enum
-.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true)Dt.TINTS={{Color3.fromRGB(
-13,40,51),Color3.fromRGB(64,186,255)},{Color3.fromRGB(38,28,62),Color3.fromRGB(
-168,120,255)},{Color3.fromRGB(14,46,40),Color3.fromRGB(56,224,186)},{Color3.
-fromRGB(62,36,16),Color3.fromRGB(255,150,50)}}do local rim=createInstance(
+.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true)Dt.TINTS={{Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},{Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},{Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},{Color3.
+fromRGB(37,38,42),Color3.fromRGB(255,255,255)}}do local rim=createInstance(
 'Frame',{Parent=Dt.body,Name='HeroRim',BackgroundTransparency=1,BorderSizePixel=
 0,Size=UDim2.fromScale(1,1),ZIndex=40})U.round(rim,28)local st=createInstance(
 'UIStroke',{Parent=rim,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3.
@@ -28859,7 +28906,7 @@ createInstance('UIGradient',{Parent=clip,Rotation=90,Transparency=U.fade({{0,0},
 title or'')%#Dt.TINTS)+1]local wash=createInstance('Frame',{Parent=clip,Name=
 'Placeholder',BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0,Size=UDim2.
 fromScale(1,1),ZIndex=21})local washFill=createInstance('UIGradient',{Parent=
-wash,Rotation=35,Color=ColorSequence.new(tint[1],Color3.fromRGB(18,18,20))})U.
+wash,Rotation=35,Color=ColorSequence.new(tint[1],Color3.fromRGB(23,24,27))})U.
 centerIcon(wash,'code',30,tint[2],0.4).ImageTransparency=0.3 local pic=
 createInstance('ImageLabel',{Parent=clip,Name='Picture',BackgroundTransparency=1
 ,BorderSizePixel=0,ScaleType=Enum.ScaleType.Crop,ZIndex=22,AnchorPoint=Vector2.
@@ -29033,8 +29080,7 @@ players=env.players local saveSettings=env.saveSettings local spamGuard=env.
 spamGuard local startSpatialShield=env.startSpatialShield local
 stopSpatialShield=env.stopSpatialShield local tween=env.tween local kit=_G.
 _nv_kit if not(kit and _G._nv_decks)then return end local function build()local
-lp=players.LocalPlayer local SUBTLE=kit.SUBTLE local WHITE,INK=Color3.fromRGB(
-242,242,244),Color3.fromRGB(18,18,20)local PLACEHOLDER=Color3.fromRGB(118,118,
+lp=players.LocalPlayer local SUBTLE=kit.SUBTLE local WHITE,INK=Color3.fromRGB(255,255,255),Color3.fromRGB(23,24,27)local PLACEHOLDER=Color3.fromRGB(118,118,
 124)local quick=TweenInfo.new(0.22,Enum.EasingStyle.Quint,Enum.EasingDirection.
 Out)local catPan=TweenInfo.new(0.26,Enum.EasingStyle.Quint,Enum.EasingDirection.
 Out)local uis=game:GetService('UserInputService')local textService=game:
@@ -29157,7 +29203,7 @@ _nv_assist.set('note',tostring(val or''))end end},{cat='Appearance',group='Tabs'
 =function()return''end},{cat='Appearance',group='Tabs',kind='panels',label=
 'Panels',desc='Pick a tab, then switch off the panels you do not use.',keys=
 [[panel panels card cards hide show customize customise tab layout]],get=
-function()return''end},{cat='Appearance',group='Theme',kind='button',label=
+function()return''end},flag('Appearance','Theme','Black tag','Nametag above your character: off matches the GUI, on is solid black','tag nametag name character black dark preto preta nome personagem',function()return _G._nv_tagBlack==true end,function(v)_G._nv_tagBlack=v and true or false if _G._nv_applyTagBlack then _G._nv_applyTagBlack()end saveSettings()end),{cat='Appearance',group='Theme',kind='button',label=
 'Replay intro',desc='Watch the welcome tour again',keys=
 'intro welcome tour tutorial onboarding setup',button='Replay',run=function()if
 _G._nv_replayIntro then _G._nv_replayIntro()end end},{cat='Updates',group=
@@ -29416,11 +29462,10 @@ CATS do CAT_ICON[c[1] ]=c[2]end local CAT_DESC={General=
 'Your name, nametags, chat protection and logging',Tools=
 'Bring emotes over from other scripts',Experimental=
 [[Scars versions of Roblox's player list, backpack and chat]]}local TINT={
-blue={Color3.fromRGB(13,40,51),Color3.fromRGB(64,186,255)},purple={Color3.
-fromRGB(38,28,62),Color3.fromRGB(168,120,255)},teal={Color3.fromRGB(14,46,40),
-Color3.fromRGB(56,224,186)},orange={Color3.fromRGB(62,36,16),Color3.fromRGB(255,
-150,50)},pink={Color3.fromRGB(58,22,46),Color3.fromRGB(255,110,180)},yellow={
-Color3.fromRGB(56,46,12),Color3.fromRGB(245,197,66)}}local CAT_TINT={}for _,c in
+blue={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},purple={Color3.
+fromRGB(37,38,42),Color3.fromRGB(255,255,255)},teal={Color3.fromRGB(37,38,42),
+Color3.fromRGB(255,255,255)},orange={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},pink={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)},yellow={
+Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)}}local CAT_TINT={}for _,c in
 CATS do CAT_TINT[c[1] ]=TINT[c[3] ]end local imports={}local importStatus={}
 local importHolder local function statusText(t)t=tostring(t or'')if t=='copy'or
 t==''then return'Import'end return t:sub(1,1):upper()..t:sub(2)end
@@ -29442,7 +29487,7 @@ local function commit(spec,v)local ok,err=pcall(spec.set,v)if not ok then warn(
 'Scars settings '..tostring(spec.label)..': '..tostring(err))end repaint()end
 local build={}local ROW_H,COMPACT_H=56,40 function build.live(inst,fn)paints[#
 paints+1]={inst=inst,fn=fn}end function build.corner(obj,r)createInstance(
-'UICorner',{Parent=obj,CornerRadius=UDim.new(0,r)})end function build.tile(
+'UICorner',{Parent=obj,CornerRadius=UDim.new(0,_G._nv_sq(r))})end function build.tile(
 parent,x,y,w,h,r)local f=createInstance('Frame',{Parent=parent,Position=UDim2.
 fromOffset(x,y),Size=UDim2.fromOffset(w,h),BorderSizePixel=0,ZIndex=21,
 BackgroundColor3=Color3.new(1,1,1)})build.corner(f,r)local g=createInstance(
@@ -29992,11 +30037,9 @@ local lp=Players.LocalPlayer local Cx=type(C)=='table'and C or{TEXT=Color3.
 fromRGB(244,244,244)}local tw=type(tween)=='function'and tween or function(o,i,g
 )local t=tweenService:Create(o,i,g)t:Play()return t end local function toast(
 title,text,d)if type(_nvL.notify)=='function'then pcall(_nvL.notify,title,text,d
-or 3)end end local SUBTLE,TEXT=kit.SUBTLE,Cx.TEXT local K={PILL=Color3.fromRGB(
-242,242,244),INK=Color3.fromRGB(18,18,20),WHITE=Color3.new(1,1,1),BLUE=Color3.
-fromRGB(13,40,51),BLUE_ON=Color3.fromRGB(64,186,255),ORANGE=Color3.fromRGB(62,36
-,16),ORANGE_ON=Color3.fromRGB(255,150,50),TEAL=Color3.fromRGB(14,46,40),TEAL_ON=
-Color3.fromRGB(56,224,186),NEAR=100,quick=TweenInfo.new(0.22,Enum.EasingStyle.
+or 3)end end local SUBTLE,TEXT=kit.SUBTLE,Cx.TEXT local K={PILL=Color3.fromRGB(255,255,255),INK=Color3.fromRGB(23,24,27),WHITE=Color3.new(1,1,1),BLUE=Color3.
+fromRGB(37,38,42),BLUE_ON=Color3.fromRGB(255,255,255),ORANGE=Color3.fromRGB(37,38,42),ORANGE_ON=Color3.fromRGB(255,255,255),TEAL=Color3.fromRGB(37,38,42),TEAL_ON=
+Color3.fromRGB(255,255,255),NEAR=100,quick=TweenInfo.new(0.22,Enum.EasingStyle.
 Quint,Enum.EasingDirection.Out),fade=TweenInfo.new(0.38,Enum.EasingStyle.Quint,
 Enum.EasingDirection.Out)}local SP=type(_G._nv_spot)=='table'and _G._nv_spot or{
 states={},actions=function()return{}end}local spec=_G._nv_spec if type(spec)~=
@@ -30013,7 +30056,7 @@ U={}local deck={}_G._nv_decks[3]=deck local _,subtitle=kit.title(deck,'Players',
 align)local l=kit.text(parent,value,font,size,color,x,y,w,h,align)l.ZIndex=22
 return l end function U.icon(parent,name,size,x,y,color)local i=kit.icon(parent,
 name,size,x,y,color)i.ZIndex=22 return i end function U.round(o,r)local c=
-createInstance('UICorner',{Parent=o,CornerRadius=r and UDim.new(0,r)or UDim.new(
+createInstance('UICorner',{Parent=o,CornerRadius=r and UDim.new(0,_G._nv_sq(r))or UDim.new(
 1,0)})end function U.root(p)local c=p and p.Character return c and(c:
 FindFirstChild('HumanoidRootPart')or c.PrimaryPart)or nil end function U.dist(p)
 local a,b=U.root(lp),U.root(p)if a and b then return(a.Position-b.Position).
@@ -30146,7 +30189,7 @@ true)_G._nv_setThumb(face,p.UserId,'AvatarHeadShot',150)U.round(face)r.team=
 createInstance('Frame',{Parent=r.btn,Name='Team',Position=UDim2.fromOffset(30,30
 ),Size=UDim2.fromOffset(11,11),BorderSizePixel=0,Visible=false,ZIndex=23})r.team
 :SetAttribute('NvNoTone',true)U.round(r.team)createInstance('UIStroke',{Parent=r
-.team,Color=Color3.fromRGB(18,18,20),Thickness=2})r.name=U.text(r.btn,p.
+.team,Color=Color3.fromRGB(23,24,27),Thickness=2})r.name=U.text(r.btn,p.
 DisplayName,Enum.Font.GothamBold,13,TEXT,50,8,220,16)r.name.Size=UDim2.new(1,-
 150,0,16)r.user=U.text(r.btn,'@'..p.Name,Enum.Font.GothamMedium,11,SUBTLE,50,25,
 220,14)r.user.Size=UDim2.new(1,-150,0,14)r.away=U.text(r.btn,'',Enum.Font.
@@ -30566,19 +30609,18 @@ end for _,r in S.rows do S.paintRow(r)end end function S.build()local sg=isl.sg
 local root=createInstance('Frame',{Parent=sg,Name='IslandCard',BackgroundColor3=
 BLACK,BorderSizePixel=0,ClipsDescendants=true,Visible=false,Size=UDim2.
 fromOffset(120,36),ZIndex=0})S.root=root S.fx=FX.group(root,nil,0)FX.claim(root)
-S.corner=createInstance('UICorner',{Parent=root,CornerRadius=UDim.new(0,18)})
+S.corner=createInstance('UICorner',{Parent=root,CornerRadius=UDim.new(0,8)})
 pcall(function()S.shadow=createInstance('UIShadow',{Parent=root,Name='DarkGlow',
 Color=BLACK,BlurRadius=UDim.new(0,30),Offset=UDim2.fromOffset(0,12),Transparency
 =1,ZIndex=-2})S.shadow:SetAttribute('NvFxSkip',true)end)S.wash=createInstance(
 'Frame',{Parent=root,Name='Wash',BorderSizePixel=0,Size=UDim2.fromScale(1,1),
 ZIndex=1})S.wash:SetAttribute('NvNoTone',true)S.washCorner=createInstance(
-'UICorner',{Parent=S.wash,CornerRadius=UDim.new(0,18)})S.washSeq=NumberSequence.
+'UICorner',{Parent=S.wash,CornerRadius=UDim.new(0,8)})S.washSeq=NumberSequence.
 new({NK(0,0.8),NK(0.3,0.93),NK(0.62,1),NK(1,1)})S.washGrad=createInstance(
 'UIGradient',{Parent=S.wash,Transparency=S.washSeq})local outline=
 createInstance('Frame',{Parent=root,Name='Outline',BackgroundTransparency=1,
 BorderSizePixel=0,Size=UDim2.fromScale(1,1),ZIndex=30})S.outlineCorner=
-createInstance('UICorner',{Parent=outline,CornerRadius=UDim.new(0,18)})rim(
-outline,NumberSequence.new({NK(0,0.8),NK(0.5,0.93),NK(1,0.89)}))S.hit=
+createInstance('UICorner',{Parent=outline,CornerRadius=UDim.new(0,8)})do local oe=rim(outline,NumberSequence.new({NK(0,0.32),NK(0.38,0.68),NK(0.78,0.8),NK(1,0.56)}))oe.Color=Color3.fromRGB(146,150,156) local og=oe:FindFirstChildOfClass('UIGradient')if og then og.Rotation=135 end end S.hit=
 createInstance('TextButton',{Parent=root,Name='Hit',Text='',AutoButtonColor=
 false,BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ZIndex=3})local face=
 createInstance('Frame',{Parent=root,Name='Face',BackgroundTransparency=1,
@@ -30586,7 +30628,7 @@ BorderSizePixel=0,Size=UDim2.fromScale(1,1),Visible=false,ZIndex=6})S.faceFrame=
 face S.fxFace=FX.group(face,S.fx,1)local tile=createInstance('Frame',{Parent=
 face,Name='Tile',AnchorPoint=Vector2.new(0.5,0.5),BorderSizePixel=0,ZIndex=6})
 tile:SetAttribute('NvNoTone',true)S.tile=tile S.tileCorner=createInstance(
-'UICorner',{Parent=tile,CornerRadius=UDim.new(0,9)})S.tileRim=createInstance(
+'UICorner',{Parent=tile,CornerRadius=UDim.new(0,6)})S.tileRim=createInstance(
 'UIStroke',{Parent=tile,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Thickness=1,
 Transparency=0.72})pcall(function()S.tileRim.BorderStrokePosition=Enum.
 BorderStrokePosition.Inner end)pcall(function()S.glow=createInstance('UIShadow',
@@ -30596,7 +30638,7 @@ glow:SetAttribute('NvFxSkip',true)end)S.tileIcon=isl.icon(tile,'code',16,WHITE,8
 'ImageLabel',{Parent=tile,Name='Thumb',BackgroundTransparency=1,BorderSizePixel=
 0,ScaleType=Enum.ScaleType.Crop,Size=UDim2.fromScale(1,1),Visible=false,ZIndex=9
 })S.tileThumb:SetAttribute('NvNoTone',true)S.thumbCorner=createInstance(
-'UICorner',{Parent=S.tileThumb,CornerRadius=UDim.new(0,9)})S.lead=label(face,
+'UICorner',{Parent=S.tileThumb,CornerRadius=UDim.new(0,6)})S.lead=label(face,
 MEDIUM,13,SUBTLE)S.names=label(face,BOLD,13,WHITE)S.sub=label(face,MEDIUM,12,
 WHITE)S.sub.TextYAlignment=Enum.TextYAlignment.Top S.chev=isl.icon(face,
 'chevrondown',11,SUBTLE,8)S.chev.AnchorPoint=Vector2.new(0,0)S.right=label(face,
@@ -30616,8 +30658,7 @@ meterFill,CornerRadius=UDim.new(1,0)})local well=createInstance('Frame',{Parent=
 root,Name='Well',BackgroundColor3=WHITE,BackgroundTransparency=0.955,
 BorderSizePixel=0,ClipsDescendants=true,Position=UDim2.fromOffset(8,S.HEAD),
 Visible=false,ZIndex=4})well:SetAttribute('NvNoTone',true)S.well=well S.fxWell=
-FX.group(well,S.fx,0)createInstance('UICorner',{Parent=well,CornerRadius=UDim.
-new(0,16)})rim(well,NumberSequence.new({NK(0,0.84),NK(0.5,0.95),NK(1,0.9)}))S.
+FX.group(well,S.fx,0)createInstance('UICorner',{Parent=well,CornerRadius=UDim.new(0,6)})rim(well,NumberSequence.new({NK(0,0.84),NK(0.5,0.95),NK(1,0.9)}))S.
 bar=createInstance('Frame',{Parent=well,Name='Bar',AnchorPoint=Vector2.new(1,0),
 BackgroundColor3=WHITE,BackgroundTransparency=1,BorderSizePixel=0,ZIndex=9})S.
 bar:SetAttribute('NvNoTone',true)createInstance('UICorner',{Parent=S.bar,
@@ -31404,7 +31445,7 @@ end return T.fillet or nil end function T.tabBuild()local f=createInstance(
 'Frame',{Parent=isl.sg,Name='ToggleTab',BackgroundColor3=Color3.new(0,0,0),
 BackgroundTransparency=1,BorderSizePixel=0,ClipsDescendants=true,Visible=false,
 ZIndex=-1})f:SetAttribute('NvNoTone',true)local corner=createInstance('UICorner'
-,{Parent=f,CornerRadius=UDim.new(0,15)})local rim=createInstance('UIStroke',{
+,{Parent=f,CornerRadius=UDim.new(0,6)})local rim=createInstance('UIStroke',{
 Parent=f,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=WHITE,Thickness=1,
 Transparency=1})pcall(function()rim.BorderStrokePosition=Enum.
 BorderStrokePosition.Inner end)createInstance('UIGradient',{Parent=rim,Rotation=
@@ -31481,8 +31522,8 @@ __modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.bm if not v then v={c=
 __modImpl()}__DARKLUA_BUNDLE_MODULES.cache.bm=v end return v.c end end do
 local function __modImpl()return function(Cards,env)local _nvL,conns=env._nvL,
 env.conns local Players=game:GetService('Players')local uis=game:GetService(
-'UserInputService')local GREEN,ORANGE,RED=Color3.fromRGB(78,229,154),Color3.
-fromRGB(255,170,64),Color3.fromRGB(255,92,92)local SAMPLE,HINT,GRACE,LEFT_HOLD,
+'UserInputService')local GREEN,ORANGE,RED=Color3.fromRGB(255,255,255),Color3.
+fromRGB(255,255,255),Color3.fromRGB(255,92,92)local SAMPLE,HINT,GRACE,LEFT_HOLD,
 ORDER_KEEP,WHEEL_GAP=0.15,2.6,0.45,3,2.5,0.12 local T={card=nil,leaving=nil,
 shown=nil,shownP=nil,sig=nil,nextAt=0,hintUntil=0,hoverHint=false,track={},gone=
 setmetatable({},{__mode='k'}),aimP=nil,aimAt=-9,order=nil,orderAt=-9,wheelAt=-9,
@@ -32109,11 +32150,10 @@ name,15,BOLD)+22)end local function makeCap(layer,parent,key,x,y,h)h=h or CAP_H
 local w=key and capWidth(key)or h local base=track(layer,frame(parent,{Name=
 'Cap',BackgroundColor3=Color3.fromRGB(2,2,3),BackgroundTransparency=0,Position=
 UDim2.fromOffset(x,y),Size=UDim2.fromOffset(w,h),ZIndex=9}),
-'BackgroundTransparency')createInstance('UICorner',{Parent=base,CornerRadius=
-UDim.new(0,10)})local face=track(layer,frame(base,{Name='Face',BackgroundColor3=
+'BackgroundTransparency')createInstance('UICorner',{Parent=base,CornerRadius=UDim.new(0,6)})local face=track(layer,frame(base,{Name='Face',BackgroundColor3=
 WHITE,BackgroundTransparency=key and 0 or 0.94,Size=UDim2.new(1,0,1,-4),ZIndex=
 10}),'BackgroundTransparency')createInstance('UICorner',{Parent=face,
-CornerRadius=UDim.new(0,10)})createInstance('UIGradient',{Parent=face,Rotation=
+CornerRadius=UDim.new(0,6)})createInstance('UIGradient',{Parent=face,Rotation=
 90,Color=ColorSequence.new(Color3.fromRGB(30,30,33),Color3.fromRGB(13,13,15))})
 local rim=track(layer,createInstance('UIStroke',{Parent=face,ApplyStrokeMode=
 Enum.ApplyStrokeMode.Border,Color=WHITE,Thickness=1,Transparency=key and 0.72 or
@@ -32139,7 +32179,7 @@ BackgroundTransparency=0.955,BorderSizePixel=0,ZIndex=9})card:SetAttribute(
 'NvNoTone',true)local o={card=card,hover={x=0,v=0,g=0},caps={},tint=keys[1]==
 'Remove'and CORAL or nil}layer.items[#layer.items+1]={o=card,prop=
 'BackgroundTransparency',base=0.955,option=o}createInstance('UICorner',{Parent=
-card,CornerRadius=UDim.new(0,16)})local rim=track(layer,createInstance(
+card,CornerRadius=UDim.new(0,6)})local rim=track(layer,createInstance(
 'UIStroke',{Parent=card,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=WHITE,
 Thickness=1,Transparency=0.86}),'Transparency')pcall(function()rim.
 BorderStrokePosition=Enum.BorderStrokePosition.Inner end)o.rim=rim local total=0
@@ -32290,16 +32330,16 @@ __DARKLUA_BUNDLE_MODULES.cache.bs=v end return v.c end end do local function
 __modImpl()return function(Cards,env)local createInstance,an=env.createInstance,
 env.an local BOLD,MEDIUM=Enum.Font.GothamBold,Enum.Font.GothamMedium local WHITE
 =Color3.new(1,1,1)local SUBTLE=Color3.fromRGB(168,162,180)local BODY=Color3.
-fromRGB(212,207,220)local GLOW={Color3.fromRGB(245,197,66),Color3.fromRGB(205,
-210,220),Color3.fromRGB(214,142,82)}local MARK={key=Color3.fromRGB(245,197,66),
-open=Color3.fromRGB(72,214,140),verified=Color3.fromRGB(64,186,255)}local W,PAD,
+fromRGB(212,207,220)local GLOW={Color3.fromRGB(255,255,255),Color3.fromRGB(205,
+210,220),Color3.fromRGB(214,142,82)}local MARK={key=Color3.fromRGB(255,255,255),
+open=Color3.fromRGB(255,255,255),verified=Color3.fromRGB(255,255,255)}local W,PAD,
 COVER=330,14,176 local THUMB_Y,THUMB_H,THUMB_SMALL=COVER+12,64,50 local function
 heightFor(n)local runY=(n>1 and THUMB_Y+THUMB_H+14 or COVER+14)+19 return runY+
 19+PAD,runY end local P={h=nil,open=false,mid=1,list={},total=0,name='this game'
 ,armed=false,ui=nil,swap=1}local function unit(v)return math.clamp(v,0,1)end
 local function approach(cur,goal,rate,dt)return cur+(goal-cur)*(1-math.exp(-rate
 *dt))end local function round(obj,r)createInstance('UICorner',{Parent=obj,
-CornerRadius=r and UDim.new(0,r)or UDim.new(1,0)})end local function text(parent
+CornerRadius=r and UDim.new(0,_G._nv_sq(r))or UDim.new(1,0)})end local function text(parent
 ,value,font,size,color,props)local l=createInstance('TextLabel',{Parent=parent,
 BackgroundTransparency=1,BorderSizePixel=0,Font=font,TextSize=size,TextColor3=
 color,Text=value,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.
@@ -32489,7 +32529,7 @@ SetAttribute('NvNoTone',true)return f end local root=plain(new('Frame',sg,{Name=
 BorderSizePixel=0,ClipsDescendants=false,Visible=false,Position=UDim2.new(0.5,0,
 0,10),Size=UDim2.fromOffset(120,36),ZIndex=6}))new('UICorner',root,{CornerRadius
 =UDim.new(1,0)})local body=new('UIGradient',root,{Name='Body',Rotation=90,Color=
-ColorSequence.new(Color3.fromRGB(8,8,9),Color3.fromRGB(26,26,28))})local shadow,
+ColorSequence.new(Color3.fromRGB(11,12,14),Color3.fromRGB(23,24,27))})local shadow,
 contact pcall(function()shadow=new('UIShadow',root,{Name='DarkGlow',Color=Color3
 .new(0,0,0),BlurRadius=UDim.new(0,40),Offset=UDim2.fromOffset(0,16),Transparency
 =1,ZIndex=-2})contact=new('UIShadow',root,{Name='Contact',Color=Color3.new(0,0,0
@@ -32518,10 +32558,9 @@ new('UICorner',ringHolder,{CornerRadius=UDim.new(1,0)})local ring=new('UIStroke'
 ,ringHolder,{ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=WHITE,Thickness=
 1.5,Transparency=1})pcall(function()ring.BorderStrokePosition=Enum.
 BorderStrokePosition.Inner end)local ringSweep=new('UIGradient',ring,{Color=
-ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(255,150,90)),
-ColorSequenceKeypoint.new(0.25,Color3.fromRGB(255,90,160)),ColorSequenceKeypoint
-.new(0.5,Color3.fromRGB(170,100,255)),ColorSequenceKeypoint.new(0.75,Color3.
-fromRGB(90,160,255)),ColorSequenceKeypoint.new(1,Color3.fromRGB(255,150,90))})})
+ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(209,211,214)),
+ColorSequenceKeypoint.new(0.25,Color3.fromRGB(146,150,156)),ColorSequenceKeypoint
+.new(0.5,Color3.fromRGB(255,255,255)),ColorSequenceKeypoint.new(0.75,Color3.fromRGB(146,150,156)),ColorSequenceKeypoint.new(1,Color3.fromRGB(209,211,214))})})
 local place=new('TextLabel',root,{Name='Hint',BackgroundTransparency=1,FontFace=
 FONT,Text=PLACEHOLDER,TextSize=M.font,TextColor3=GREY,TextXAlignment=Enum.
 TextXAlignment.Left,TextTransparency=1,AnchorPoint=Vector2.new(0,0.5),ZIndex=5})
@@ -32539,14 +32578,14 @@ TextXAlignment=Enum.TextXAlignment.Left,TextTransparency=1,AnchorPoint=Vector2.
 new(0,0.5),ZIndex=5})local panel=plain(new('Frame',sg,{Name='SearchPanel',
 AnchorPoint=Vector2.new(0.5,0),BackgroundColor3=WHITE,BackgroundTransparency=1,
 BorderSizePixel=0,ClipsDescendants=true,Visible=false,ZIndex=5}))local
-panelCorner=new('UICorner',panel,{CornerRadius=UDim.new(0,26)})local panelShadow
+panelCorner=new('UICorner',panel,{CornerRadius=UDim.new(0,8)})local panelShadow
 pcall(function()panelShadow=new('UIShadow',panel,{Name='DarkGlow',Color=Color3.
-new(0,0,0),BlurRadius=UDim.new(0,38),Offset=UDim2.fromOffset(0,16),Transparency=
+new(0,0,0),BlurRadius=UDim.new(0,22),Offset=UDim2.fromOffset(0,8),Transparency=
 1,ZIndex=-2})end)local panelBody=new('UIGradient',panel,{Name='Body',Rotation=90
-,Color=ColorSequence.new(Color3.fromRGB(8,8,9),Color3.fromRGB(26,26,28))})local
+,Color=ColorSequence.new(Color3.fromRGB(37,38,42),Color3.fromRGB(23,24,27))})local
 panelEdge=plain(new('Frame',panel,{Name='Outline',BackgroundTransparency=1,
 BorderSizePixel=0,Size=UDim2.fromScale(1,1),ZIndex=30}))local edgeCorner=new(
-'UICorner',panelEdge,{CornerRadius=UDim.new(0,26)})local panelRim=new('UIStroke'
+'UICorner',panelEdge,{CornerRadius=UDim.new(0,8)})local panelRim=new('UIStroke'
 ,panelEdge,{ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3.new(1,1,1),
 Thickness=1,Transparency=1})pcall(function()panelRim.BorderStrokePosition=Enum.
 BorderStrokePosition.Inner end)new('UIGradient',panelRim,{Rotation=90,
@@ -32618,11 +32657,11 @@ bubble={mine=mine,dim=m.role=='note'}local size=#m.text if code then local view=
 codeView(m)size=view.size local block=new('Frame',line,{BackgroundColor3=TONE.
 back,BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.fromOffset(2,2),
 Size=UDim2.new(1,-4,0,0),AutomaticSize=Enum.AutomaticSize.Y,ZIndex=7})new(
-'UICorner',block,{CornerRadius=UDim.new(0,10)})new('UIPadding',line,{
+'UICorner',block,{CornerRadius=UDim.new(0,6)})new('UIPadding',line,{
 PaddingBottom=UDim.new(0,4)})local edge=new('UIStroke',block,{ApplyStrokeMode=
 Enum.ApplyStrokeMode.Border,Color=TONE.edge,Transparency=1})pcall(function()edge
 .BorderStrokePosition=Enum.BorderStrokePosition.Inner end)local glyph=isl.icon(
-block,'code',12,Color3.fromRGB(81,154,186),8)glyph.Position=UDim2.fromOffset(18,
+block,'code',12,Color3.fromRGB(37,38,42),8)glyph.Position=UDim2.fromOffset(18,
 16)local name=new('TextLabel',block,{BackgroundTransparency=1,Position=UDim2.
 fromOffset(32,0),Size=UDim2.new(1,-44,0,32),FontFace=FONT,TextSize=12,RichText=
 true,TextColor3=Color3.fromRGB(204,204,204),TextTransparency=1,TextXAlignment=
@@ -32655,8 +32694,7 @@ TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.
 TextYAlignment.Top,AutomaticSize=Enum.AutomaticSize.XY,AnchorPoint=Vector2.new(
 mine and 1 or 0,0),Position=UDim2.fromScale(mine and 1 or 0,0),ZIndex=7})new(
 'UISizeConstraint',bubble.text,{MaxSize=Vector2.new(math.floor(M.w*(mine and 0.7
-or 0.9)),math.huge)})if mine then new('UICorner',bubble.text,{CornerRadius=UDim.
-new(0,12)})new('UIPadding',bubble.text,{PaddingLeft=UDim.new(0,10),PaddingRight=
+or 0.9)),math.huge)})if mine then new('UICorner',bubble.text,{CornerRadius=UDim.new(0,6)})new('UIPadding',bubble.text,{PaddingLeft=UDim.new(0,10),PaddingRight=
 UDim.new(0,10),PaddingTop=UDim.new(0,6),PaddingBottom=UDim.new(0,6)})end end
 local glyphs=code and size or utf8.len(m.text)if not fresh and not m.old and not
 C.typed[m]and glyphs and(code or m.role=='assistant')then bubble.at,bubble.len,
@@ -32752,10 +32790,10 @@ function C.setText(t)box.Text=t pcall(function()box.CursorPosition=#t+1 end)end
 function C.makeRow(index)local btn=plain(new('TextButton',panel,{Name='Row',
 BackgroundColor3=WHITE,BackgroundTransparency=1,Text='',AutoButtonColor=false,
 BorderSizePixel=0,ClipsDescendants=true,Visible=false,ZIndex=4}))local corner=
-new('UICorner',btn,{CornerRadius=UDim.new(0,12)})local plate=plain(new('Frame',
+new('UICorner',btn,{CornerRadius=UDim.new(0,6)})local plate=plain(new('Frame',
 btn,{Name='Plate',BackgroundColor3=WHITE,BackgroundTransparency=1,
 BorderSizePixel=0,ZIndex=5}))local plateCorner=new('UICorner',plate,{
-CornerRadius=UDim.new(0,9)})local plateBody=new('UIGradient',plate,{Rotation=90,
+CornerRadius=UDim.new(0,6)})local plateBody=new('UIGradient',plate,{Rotation=90,
 Color=ColorSequence.new(Color3.fromRGB(46,46,49),Color3.fromRGB(32,32,35))})if
 _G._nv_tone then pcall(_G._nv_tone,plateBody)end local glyph=isl.icon(plate,
 'code',16,WHITE,6)glyph.ImageTransparency=1 local letter=new('TextLabel',plate,{
@@ -33304,7 +33342,7 @@ local function __modImpl()return function(env)local _nvL=env._nvL local
 createInstance=env.createInstance local tween=env.tween local gui=_G.
 _nv_stageGui if not gui then return end local dock=gui:FindFirstChild('Wrap')or
 _nvL.wrap if not dock then return end local kit=_G._nv_kit local SUBTLE=(kit and
-kit.SUBTLE)or Color3.fromRGB(150,150,156)local WHITE=Color3.fromRGB(242,242,244)
+kit.SUBTLE)or Color3.fromRGB(146,150,156)local WHITE=Color3.fromRGB(255,255,255)
 local uis=game:GetService('UserInputService')local Q={menuA=0,want=0,acc=1,idx=0
 ,name=nil,asset=nil,playing=false,lastPlay=0,art={},dims={},t=0}local beat={fast
 =0,slow=0,peak=80,level=0,value=0}local conns={}Q.beatFn=function()return beat.
@@ -33367,9 +33405,7 @@ clamp(beat.fast/beat.peak,0,1)beat.value=ease(beat.value,b,22,dt)end local wash=
 {visible=false}function wash.setCover()end function wash.step()end function Q.
 active()local named=Q.name~=nil or os.clock()-(Q.nameAt or 0)<4 return named and
 (Q.playing or os.clock()-Q.lastPlay<10)end local acc={key=nil,token=0,target=nil
-,disp=WHITE,k=0,settled=true,tinted=false}acc.palette={Color3.fromRGB(64,186,255
-),Color3.fromRGB(168,120,255),Color3.fromRGB(56,224,186),Color3.fromRGB(255,150,
-50),Color3.fromRGB(255,96,96),Color3.fromRGB(245,197,66)}function acc.hashed(
+,disp=WHITE,k=0,settled=true,tinted=false}acc.palette={Color3.fromRGB(255,255,255),Color3.fromRGB(255,255,255),Color3.fromRGB(255,255,255),Color3.fromRGB(255,255,255),Color3.fromRGB(255,96,96),Color3.fromRGB(255,255,255)}function acc.hashed(
 name)local h=7 for i=1,#name do h=(h*31+name:byte(i))%1000003 end return acc.
 palette[h%6+1]end function acc.vivid(c)local h,s,v=c:ToHSV()return Color3.
 fromHSV(h,s,math.max(v,0.72))end acc.shade=gui:FindFirstChild('Shade')acc.
@@ -33465,9 +33501,8 @@ game:GetService('CoreGui')end)end isl.sg=sg local root=createInstance('Frame',{
 Name='Island',Position=UDim2.new(0.5,-60,0,10),Size=UDim2.fromOffset(120,36),
 BackgroundTransparency=1,BorderSizePixel=0,ClipsDescendants=true,Visible=false,
 ZIndex=1,Parent=sg})isl.root=root _G._nv_islandRoot=root isl.fxRoot=FX.group(
-root,nil,0)isl.corner=createInstance('UICorner',{Parent=root,CornerRadius=UDim.
-new(0,18)})root.BackgroundColor3=Color3.new(0,0,0)root.BackgroundTransparency=0
-isl.glassGrad=createInstance('UIGradient',{Parent=root,Rotation=90,Transparency=
+root,nil,0)isl.corner=createInstance('UICorner',{Parent=root,CornerRadius=UDim.new(0,6)})root.BackgroundColor3=Color3.fromRGB(68,70,74)root.BackgroundTransparency=0
+isl.glassGrad=createInstance('UIGradient',{Parent=root,Rotation=90,Color=ColorSequence.new(Color3.new(1,1,1),Color3.new(0.65,0.65,0.66)),Transparency=
 NumberSequence.new(0)})isl.glassK=0 if _G._nv_micro then _G._nv_micro.glass(root
 ,{from=0.55,inset=2,radius=function()return isl.corner.CornerRadius.Offset end,
 enabled=function()return _G._nv_glassBlur~=false and isl.ex~=nil and isl.ex.a>
@@ -33480,21 +33515,16 @@ Transparency=1,ZIndex=-1,Parent=root})end)isl.shadow=root:FindFirstChild(
 contact}do sh:SetAttribute('NvFxSkip',true)end local outline=createInstance(
 'Frame',{Parent=root,Name='Outline',BackgroundTransparency=1,BorderSizePixel=0,
 Size=UDim2.fromScale(1,1),ZIndex=30})isl.outlineCorner=createInstance('UICorner'
-,{Parent=outline,CornerRadius=UDim.new(0,18)})local edge=createInstance(
-'UIStroke',{Parent=outline,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=
-WHITE,Thickness=1})pcall(function()edge.BorderStrokePosition=Enum.
-BorderStrokePosition.Inner end)createInstance('UIGradient',{Parent=edge,Rotation
-=90,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.8),
-NumberSequenceKeypoint.new(0.5,0.93),NumberSequenceKeypoint.new(1,0.89)})})local
+,{Parent=outline,CornerRadius=UDim.new(0,6)})local edge=createInstance('UIStroke',{Parent=outline,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3.fromRGB(146,150,156),Thickness=1})pcall(function()edge.BorderStrokePosition=Enum.
+BorderStrokePosition.Inner end)createInstance('UIGradient',{Parent=edge,Rotation=135,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.32),NumberSequenceKeypoint.new(0.38,0.68),NumberSequenceKeypoint.new(0.78,0.8),NumberSequenceKeypoint.new(1,0.56)})})local
 hit=createInstance('TextButton',{Parent=root,Name='Hit',Text='',AutoButtonColor=
 false,BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ZIndex=3})isl.hit=hit
 local cover=createInstance('ImageLabel',{Parent=root,Name='Cover',
 BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0,ScaleType=Enum.ScaleType.
 Crop,Image='',Size=UDim2.fromOffset(28,28),Position=UDim2.fromOffset(6,6),ZIndex
 =4})local g=createInstance('UIGradient',{Parent=cover,Rotation=90})isl.coverGrad
-=g g.Color=ColorSequence.new(Color3.fromRGB(46,46,49),Color3.fromRGB(32,32,35))
-isl.coverCorner=createInstance('UICorner',{Parent=cover,CornerRadius=UDim.new(0,
-9)})isl.cover=cover local mark=createInstance('ImageLabel',{Parent=cover,
+=g g.Color=ColorSequence.new(Color3.fromRGB(46,48,53),Color3.fromRGB(37,38,42))
+isl.coverCorner=createInstance('UICorner',{Parent=cover,CornerRadius=UDim.new(0,6)})isl.cover=cover local mark=createInstance('ImageLabel',{Parent=cover,
 BackgroundTransparency=1,AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.
 fromScale(0.5,0.5),Size=UDim2.fromScale(0.46,0.46),ImageColor3=SUBTLE,ZIndex=5,
 ScaleType=Enum.ScaleType.Fit})if _G._nv_lazyFluent then _G._nv_lazyFluent(mark,
@@ -33513,12 +33543,10 @@ NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(
 0.2,0),NumberSequenceKeypoint.new(0.8,0),NumberSequenceKeypoint.new(1,1)})local
 bubble=createInstance('Frame',{Parent=sg,Name='CoverBubble',
 BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.fromOffset(40,40),Visible=
-false,ZIndex=0})createInstance('UICorner',{Parent=bubble,CornerRadius=UDim.new(1
-,0)})bubble.BackgroundColor3=Color3.new(0,0,0)bubble.BackgroundTransparency=1
-isl.bubble=bubble isl.art=createInstance('ImageLabel',{Parent=sg,Name='CoverArt'
+false,ZIndex=0})createInstance('UICorner',{Parent=bubble,CornerRadius=UDim.new(0,_G._nv_sq(20))})bubble.BackgroundColor3=Color3.new(0,0,0)bubble.BackgroundTransparency=1 do local br=createInstance('UIStroke',{Parent=bubble,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3.fromRGB(146,150,156),Thickness=1,Transparency=1})pcall(function()br.BorderStrokePosition=Enum.BorderStrokePosition.Inner end)createInstance('UIGradient',{Parent=br,Rotation=135,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.32),NumberSequenceKeypoint.new(0.38,0.68),NumberSequenceKeypoint.new(0.78,0.8),NumberSequenceKeypoint.new(1,0.56)})})isl.bubbleRim=br end isl.bubble=bubble isl.art=createInstance('ImageLabel',{Parent=sg,Name='CoverArt'
 ,BackgroundTransparency=1,BorderSizePixel=0,ScaleType=Enum.ScaleType.Crop,Image=
 '',Visible=false,ZIndex=3})isl.artCorner=createInstance('UICorner',{Parent=isl.
-art,CornerRadius=UDim.new(0,9)})isl.blurs={isl.blurRig(cover,isl.coverCorner),
+art,CornerRadius=UDim.new(0,6)})isl.blurs={isl.blurRig(cover,isl.coverCorner),
 isl.blurRig(isl.art,isl.artCorner)}isl.sep=0 local ln={words={},n=0,shown=0,
 scroll=0,bars={},rowW=0,dy=0,v=0,go=0}isl.ln=ln local bars=createInstance(
 'Frame',{Parent=lineGroup,Name='Bars',BackgroundTransparency=1,AnchorPoint=
@@ -33556,10 +33584,9 @@ isl.HC)ln.row.Position=UDim2.new(0,0,0.5,0)local want=math.clamp(math.ceil(ln.
 rowW)+isl.LYR_PAD+10,160,maxW)local have=isl.size.compact[1]if want>have or want
 <have-48 or not isl.lineKey then isl.size.compact[1]=want end end function isl.
 lyricColor(dt)local goal=typeof(_G._nv_themeColor)=='Color3'and _G.
-_nv_themeColor or Color3.fromRGB(110,220,170)local mono=0 local song=_G.
+_nv_themeColor or Color3.fromRGB(255,255,255)local mono=0 local song=_G.
 _nv_immersiveMusic~=false and acc.target or nil if song then local h,s,v=song:
-ToHSV()if s<0.18 then goal,mono=WHITE,1 else goal=Color3.fromHSV(h,math.clamp(s*
-1.5,0.5,0.82),math.max(v,0.92))end end local lt=isl.lyricTone if not lt then lt=
+ToHSV()goal,mono=WHITE,1 end local lt=isl.lyricTone if not lt then lt=
 {col=goal,mono=mono}isl.lyricTone=lt end if lt.at==Q.t then return lt.col,lt.
 mono end lt.at=Q.t local k=1-math.exp(-5*(dt or 1/60))lt.col=lt.col:Lerp(goal,k)
 lt.mono+=(mono-lt.mono)*k return lt.col,lt.mono end function isl.lineOut()local
@@ -33617,13 +33644,12 @@ b.cur and 26 or 9)*dt))local h=math.floor(4+10*b.cur+0.5)if b.h~=h then b.h=h b.
 f.Size=UDim2.fromOffset(2,h)end if b.f.BackgroundColor3~=col then b.f.
 BackgroundColor3=col end end end local NK=NumberSequenceKeypoint.new isl.TINT={
 like={Color3.fromRGB(62,20,24),Color3.fromRGB(255,96,96)},shuffle={Color3.
-fromRGB(13,40,51),Color3.fromRGB(64,186,255)},devices={Color3.fromRGB(14,46,40),
-Color3.fromRGB(56,224,186)},library={Color3.fromRGB(38,28,62),Color3.fromRGB(168
-,120,255)}}function isl.card(parent,name,x,y,w,h)local f=createInstance('Frame',
+fromRGB(37,38,42),Color3.fromRGB(255,255,255)},devices={Color3.fromRGB(37,38,42),
+Color3.fromRGB(255,255,255)},library={Color3.fromRGB(37,38,42),Color3.fromRGB(255,255,255)}}function isl.card(parent,name,x,y,w,h)local f=createInstance('Frame',
 {Parent=parent,Name=name,BackgroundColor3=WHITE,BackgroundTransparency=0.955,
 BorderSizePixel=0,Position=UDim2.fromOffset(x,y),Size=UDim2.fromOffset(w,h),
 ZIndex=2})f:SetAttribute('NvNoTone',true)createInstance('UICorner',{Parent=f,
-CornerRadius=UDim.new(0,16)})local rim=createInstance('UIStroke',{Parent=f,Name=
+CornerRadius=UDim.new(0,6)})local rim=createInstance('UIStroke',{Parent=f,Name=
 'Rim',ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=WHITE,Thickness=1})
 pcall(function()rim.BorderStrokePosition=Enum.BorderStrokePosition.Inner end)
 createInstance('UIGradient',{Parent=rim,Rotation=90,Transparency=NumberSequence.
@@ -33631,7 +33657,7 @@ new({NK(0,0.84),NK(0.5,0.95),NK(1,0.9)})})return f,rim end function isl.wash(
 card,rotation,seq)local f=createInstance('Frame',{Parent=card,Name='Wash',
 BackgroundColor3=WHITE,BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.
 fromScale(1,1),ZIndex=3})f:SetAttribute('NvNoTone',true)createInstance(
-'UICorner',{Parent=f,CornerRadius=UDim.new(0,16)})createInstance('UIGradient',{
+'UICorner',{Parent=f,CornerRadius=UDim.new(0,6)})createInstance('UIGradient',{
 Parent=f,Rotation=rotation,Transparency=seq})return f end function isl.section(
 name,x,y,w,h,delay)local g=createInstance('Frame',{Parent=isl.player,Name=name,
 BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.fromOffset(x,y),Size=
@@ -33681,7 +33707,7 @@ b if kit and kit.softButton then b=kit.softButton(holder,12,12,72,44,fire,t[1],
 14,true)else b=createInstance('TextButton',{Parent=holder,Text='',
 AutoButtonColor=false,BackgroundColor3=t[1],BorderSizePixel=0,Position=UDim2.
 fromOffset(12,12),Size=UDim2.fromOffset(72,44),ZIndex=20})createInstance(
-'UICorner',{Parent=b,CornerRadius=UDim.new(0,14)})b.Activated:Connect(fire)end b
+'UICorner',{Parent=b,CornerRadius=UDim.new(0,6)})b.Activated:Connect(fire)end b
 :SetAttribute('NvNoTone',true)local icon=isl.icon(b,iconName,15,t[2],22)icon.
 Position=UDim2.fromOffset(18,16)local text=createInstance('TextLabel',{Parent=b,
 BackgroundTransparency=1,Font=Enum.Font.GothamBold,TextSize=11,TextColor3=WHITE,
@@ -33747,8 +33773,7 @@ local now=isl.section('Now',P,36,AW,96,0.07)isl.nowSec=now isl.artist=isl.label(
 now,Enum.Font.GothamMedium,11,SUBTLE,98,16,AW-110,14)isl.title=isl.label(now,
 Enum.Font.GothamBold,15,Color3.new(1,1,1),98,33,AW-132,20)isl.titleW=AW-132
 local lb=createInstance('TextButton',{Parent=now,Name='LyricsToggle',Text='L',
-Font=Enum.Font.GothamBold,TextSize=10,AutoButtonColor=false,TextColor3=Color3.
-fromRGB(18,18,20),BackgroundColor3=Color3.fromRGB(205,205,210),BorderSizePixel=0
+Font=Enum.Font.GothamBold,TextSize=10,AutoButtonColor=false,TextColor3=Color3.fromRGB(23,24,27),BackgroundColor3=Color3.fromRGB(205,205,210),BorderSizePixel=0
 ,AnchorPoint=Vector2.new(0,0.5),Position=UDim2.fromOffset(98,43),Size=UDim2.
 fromOffset(16,16),Visible=false,ZIndex=9})lb:SetAttribute('NvNoTone',true)
 createInstance('UICorner',{Parent=lb,CornerRadius=UDim.new(0,4)})isl.lStroke=
@@ -33823,13 +33848,12 @@ devs:GetChildren()do c:Destroy()end for i=1,math.min(#list,3)do local d=list[i]
 local b=createInstance('TextButton',{Parent=isl.devs,Text='',AutoButtonColor=
 false,BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=d.active and 0.9
 or 0.955,BorderSizePixel=0,Position=UDim2.fromOffset(0,(i-1)*34),Size=UDim2.new(
-1,0,0,30),ZIndex=9})createInstance('UICorner',{Parent=b,CornerRadius=UDim.new(0,
-10)})local ic=createInstance('ImageLabel',{Parent=b,BackgroundTransparency=1,
+1,0,0,30),ZIndex=9})createInstance('UICorner',{Parent=b,CornerRadius=UDim.new(0,6)})local ic=createInstance('ImageLabel',{Parent=b,BackgroundTransparency=1,
 Position=UDim2.fromOffset(10,7),Size=UDim2.fromOffset(16,16),ImageColor3=d.
-active and Color3.fromRGB(30,215,96)or Color3.new(1,1,1),ZIndex=10})if _G.
+active and Color3.fromRGB(255,255,255)or Color3.new(1,1,1),ZIndex=10})if _G.
 _nv_lazyFluent then _G._nv_lazyFluent(ic,DEV_ICON[d.kind]or'devices')end local
 lbl=createInstance('TextLabel',{Parent=b,BackgroundTransparency=1,Font=Enum.Font
-.GothamBold,TextSize=12,TextColor3=d.active and Color3.fromRGB(30,215,96)or
+.GothamBold,TextSize=12,TextColor3=d.active and Color3.fromRGB(255,255,255)or
 Color3.new(1,1,1),TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.
 TextTruncate.AtEnd,Text=d.name..(d.active and'  (playing here)'or''),Position=
 UDim2.fromOffset(34,0),Size=UDim2.new(1,-44,1,0),ZIndex=10})local rest,bg=b.
@@ -33949,7 +33973,7 @@ do if soft.Parent then soft.Color=color or an.SOFT else an.softs[soft]=nil end
 end end function an.glass(parent,name,radius,z)local b=createInstance(
 'TextButton',{Parent=parent,Name=name,Text='',AutoButtonColor=false,
 BackgroundColor3=WHITE,BorderSizePixel=0,ZIndex=z})b:SetAttribute('NvNoTone',
-true)createInstance('UICorner',{Parent=b,CornerRadius=UDim.new(0,radius)})local
+true)createInstance('UICorner',{Parent=b,CornerRadius=UDim.new(0,_G._nv_sq(radius))})local
 soft=createInstance('UIGradient',{Parent=b,Name='Soft',Rotation=90,Color=an.SOFT
 })an.softs[soft]=true local active=_G._nv_themeActive local keys=an.softColor==
 nil and active and active.scene and active.scene.island and active.scene.island.
@@ -33963,7 +33987,7 @@ new({NumberSequenceKeypoint.new(0,0.86),NumberSequenceKeypoint.new(0.4,0.96),
 NumberSequenceKeypoint.new(1,0.97)})})local lift=createInstance('Frame',{Parent=
 b,Name='Lift',BackgroundColor3=WHITE,BackgroundTransparency=1,BorderSizePixel=0,
 Size=UDim2.fromScale(1,1),ZIndex=z+1})lift:SetAttribute('NvNoTone',true)
-createInstance('UICorner',{Parent=lift,CornerRadius=UDim.new(0,radius)})local
+createInstance('UICorner',{Parent=lift,CornerRadius=UDim.new(0,_G._nv_sq(radius))})local
 over,down=false,false local function paint(t)local goal=down and 0.88 or(over
 and 0.95 or 1)if tween then tween(lift,TweenInfo.new(t,Enum.EasingStyle.Quad,
 Enum.EasingDirection.Out),{BackgroundTransparency=goal})else lift.
@@ -33989,8 +34013,7 @@ Name='AnimFace',BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.fromScale(
 local tile=createInstance('Frame',{Parent=face,Name='Tile',AnchorPoint=Vector2.
 new(0.5,0.5),Position=UDim2.fromOffset(20,20),Size=UDim2.fromOffset(28,28),
 BackgroundColor3=WHITE,BorderSizePixel=0,ZIndex=5})tile:SetAttribute('NvNoTone',
-true)an.tileCorner=createInstance('UICorner',{Parent=tile,CornerRadius=UDim.new(
-0,14)})an.tileBody=createInstance('UIGradient',{Parent=tile,Name='Body',Rotation
+true)an.tileCorner=createInstance('UICorner',{Parent=tile,CornerRadius=UDim.new(0,6)})an.tileBody=createInstance('UIGradient',{Parent=tile,Name='Body',Rotation
 =90,Color=ColorSequence.new(Color3.new(0,0,0),Color3.fromRGB(60,60,62))})local
 trim=createInstance('UIStroke',{Parent=tile,Name='Rim',ApplyStrokeMode=Enum.
 ApplyStrokeMode.Border,Color=WHITE,Thickness=1})pcall(function()trim.
@@ -34198,8 +34221,7 @@ dock=='left'local yc=lerp(math.min((vert and math.min(w,h)or h)/2,22),24,u)local
 by=h-lerp(h/2,20,u)spring(an.ps,dt,20,0.5)local tx=lerp(20,24,u)if vert then tx,
 yc=lerp(math.min(w/2,22),24,u),lerp(20,24,u)end an.tile.Position=UDim2.
 fromOffset(math.floor(tx+0.5),math.floor(yc+0.5))local tr=math.floor(lerp(14,12,
-u)+0.5)if an.tileCorner.CornerRadius.Offset~=tr then an.tileCorner.CornerRadius=
-UDim.new(0,tr)end an.tileScale.Scale=1+an.ps.x/28 local left,right=lerp(w-42,56,
+u)+0.5)if an.tileCorner.CornerRadius.Offset~=_G._nv_sq(tr)then an.tileCorner.CornerRadius=UDim.new(0,_G._nv_sq(tr))end an.tileScale.Scale=1+an.ps.x/28 local left,right=lerp(w-42,56,
 u),lerp(w-14,w-56,u)local st=an.st spring(st,dt,20,0.6)if st.x>0 then right+=st.
 x else left+=st.x end local stretching=math.abs(st.g)>0.5 local thGoal=lerp(4,6,
 u)if an.drag or now<(an.holdUntil or 0)then thGoal=stretching and 7 or 9 elseif
@@ -34289,7 +34311,7 @@ math.round(an.pz)end local col=isl.themeFg():Lerp(SUBTLE,an.pz)an.auxStep(dt,col
 )if not av then return end local w,h=isl.root.Size.X.Offset,isl.root.Size.Y.
 Offset local open=isl.state=='expanded'and isl.mode=='anim'local u,yc,by=an.
 barStep(dt,now,w,h,open)local pk=an.pairStep(dt,u,yc,open)local tc=WHITE:Lerp(
-Color3.fromRGB(150,150,156),an.pz*(1-pk))if an.tile.BackgroundColor3~=tc then an
+Color3.fromRGB(146,150,156),an.pz*(1-pk))if an.tile.BackgroundColor3~=tc then an
 .tile.BackgroundColor3=tc end an.eqStep(an.tileEq,dt,an.ready and not an.paused,
 col,14)an.fillStep(now)an.dropStep(dt,now,w,open,yc,by)end local CK=
 ColorSequenceKeypoint.new function isl.swift(s,dt,response,damping)spring(s,dt,2
@@ -34373,7 +34395,7 @@ max(0,math.floor(now-(_nvL.bootAt or isl.born)))local ut=up<60 and(up..'s')or(up
 isl.upText.Text~=ut then isl.upText.Text=ut end end function isl.tintStep()local
 c,p=acc.disp,isl.p or 0 if c==isl.tintC and p==isl.tintP then return end isl.
 tintC,isl.tintP=c,p local h,s=c:ToHSV()local k=math.clamp(s*1.6,0,1)local glow=
-Color3.fromHSV(h,math.min(s,0.75),1)isl.washA.BackgroundColor3,isl.washA.
+Color3.fromHSV(h,0,1)isl.washA.BackgroundColor3,isl.washA.
 BackgroundTransparency=glow,1-0.9*k isl.washB.BackgroundColor3,isl.washB.
 BackgroundTransparency=glow,1-k if isl.artGlow then isl.artGlow.Transparency=1-
 0.5*p end end function isl.lyricSeqStep(dt)local col,mono=isl.lyricColor(dt)
@@ -34411,7 +34433,7 @@ la,dt,has and 0.45 or 0.25,1)isl.swift(ls,dt,0.28,1)local lfa,lfk=math.clamp(la.
 x/100,0,1),math.clamp(ls.x/100,0,1)local lvis=lfa>0.01 if lb.Visible~=lvis then
 lb.Visible=lvis end if lvis then local key=math.floor(lfa*200+0.5)*1000+math.
 floor(lfk*200+0.5)if key~=isl.lKey then isl.lKey=key lb.BackgroundTransparency=1
--lfk*lfa lb.TextColor3=WHITE:Lerp(Color3.fromRGB(18,18,20),lfk)lb.
+-lfk*lfa lb.TextColor3=WHITE:Lerp(Color3.fromRGB(23,24,27),lfk)lb.
 TextTransparency=1-(1-0.3*(1-lfk))*lfa isl.lStroke.Transparency=1-(0.5-0.5*lfk)*
 lfa end local lx=math.floor(98+math.min(isl.title.TextBounds.X,isl.titleW)+7+0.5
 )local ly=isl.lY or 43 if lb.Position.X.Offset~=lx or lb.Position.Y.Offset~=ly
@@ -34476,13 +34498,11 @@ HC+4)-cs0)/2,isl.P+12,p0)+cs0/2 else cx0=rx+lerp(6,isl.P+12,p0)+cs0/2 cy0=E+
 lerp((h-cs0)/2,48,p0)+cs0/2 end local se=s1*s1*(3-2*s1)local as=lerp(cs0,30,se)
 local ax,ay=lerp(cx0,bx,se),lerp(cy0,my,se)isl.art.Size=UDim2.fromOffset(math.
 floor(as+0.5),math.floor(as+0.5))isl.art.Position=isl.at(math.floor(ax-as/2+0.5)
-,math.floor(ay-as/2+0.5))isl.artCorner.CornerRadius=UDim.new(0,math.floor(lerp(
-lerp(cs0/2,12,p0),as/2,se)+0.5))local split=sep>0.002 isl.art.Visible=split isl.
+,math.floor(ay-as/2+0.5))isl.artCorner.CornerRadius=UDim.new(0,math.floor(_G._nv_sq(lerp(lerp(cs0/2,12,p0),as/2,se))+0.5))local split=sep>0.002 isl.art.Visible=split isl.
 cover.Visible=not split isl.wave.Visible=sep<0.05 and p<(left and 0.22 or 0.6)
 isl.lineGroup.Position=UDim2.fromOffset(math.floor(lerp(44,14,s1)+0.5),0)isl.
 lineGroup.Size=UDim2.new(1,-math.floor(lerp(60,28,s1)+0.5),0,isl.HC)local thick=
-left and math.min(w,h)or h isl.corner.CornerRadius=UDim.new(0,math.floor(math.
-min(thick/2,lerp(20,30,p))+0.5))isl.outlineCorner.CornerRadius=isl.corner.
+left and math.min(w,h)or h isl.corner.CornerRadius=UDim.new(0,math.floor(_G._nv_sq(math.min(thick/2,lerp(20,30,p)))+0.5))isl.outlineCorner.CornerRadius=isl.corner.
 CornerRadius local carry=isl.coverDx or 0 local round=math.clamp(math.abs(carry)
 /12,0,1)local cs=math.floor(lerp(28,72,p)+5*round+0.5)isl.cover.Size=UDim2.
 fromOffset(cs,cs)if left then local cx=math.floor(lerp((math.min(w,isl.HC+4)-cs)
@@ -34494,8 +34514,7 @@ round+0.5)local cy=math.floor(lerp((h-cs)/2,48,p)+0.5)isl.cover.Position=UDim2.
 fromOffset(pad,cy)if isl.wave.AnchorPoint~=Vector2.new(1,0.5)then isl.wave.
 AnchorPoint,isl.wave.Rotation=Vector2.new(1,0.5),0 end isl.wave.Position=UDim2.
 fromOffset(math.floor(lerp(w-14,isl.P+isl.AW-14,p)+0.5),math.floor(lerp(h/2,54,p
-)+0.5))end isl.coverCorner.CornerRadius=UDim.new(0,math.floor(lerp(lerp(cs/2,12,
-p),cs/2,round)+0.5))isl.p=p end end local function sheet(f,g,a,y)local v=a>0.001
+)+0.5))end isl.coverCorner.CornerRadius=UDim.new(0,math.floor(_G._nv_sq(lerp(lerp(cs/2,12,p),cs/2,round))+0.5))isl.p=p end end local function sheet(f,g,a,y)local v=a>0.001
 if f.Visible~=v then f.Visible=v end FX.set(g,a)if not v then return end if f.
 Position.Y.Offset~=y then f.Position=UDim2.fromOffset(0,y)end end function isl.
 paintShadow()local a,g=isl.a or 0,1-0.8*(isl.glassK or 0)if isl.shadow then
@@ -34534,7 +34553,7 @@ waveHide for _,b in isl.bars do b.cur=ease(b.cur,b.goal,b.goal>b.cur and 26 or 9
 fromOffset(2,h)end if paint then b.f.BackgroundColor3=col end if b.f.
 BackgroundTransparency~=fade then b.f.BackgroundTransparency=fade end end end
 function isl.themeBg()local h,s=isl.themeFg():ToHSV()return Color3.fromHSV(h,
-math.min(s,0.75),0.24)end function isl.themeFg()local c=_G._nv_themeColor if
+0,0.24)end function isl.themeFg()local c=_G._nv_themeColor if
 typeof(c)~='Color3'then return WHITE end local h,s,v=c:ToHSV()return Color3.
 fromHSV(h,math.min(s,0.72),math.max(v,0.9))end function isl.dockLayout()local
 left=isl.dock=='left'local P=isl.P local gx=left and(P+isl.LCW-30)or(P+isl.AW-4)
@@ -34571,8 +34590,7 @@ pk,an.bk=nil,nil return end isl.hover(now)isl.sp=isl.sp or{x=0,v=0,g=0}local bar
 Image~=''and not isl.rowOn and not(bar and bar.covers and bar.covers()))and 1 or
 0 spring(isl.sp,dt,isl.sp.g==1 and 13 or 20,isl.sp.g==1 and 0.62 or 1)isl.sep=
 math.max(0,isl.sp.x)isl.shape(dt)local bv=isl.sep>0.01 if isl.bubble.Visible~=bv
-then isl.bubble.Visible=bv end if bv then isl.bubble.BackgroundTransparency=1-
-math.clamp((isl.sep-0.2)/0.4,0,1)*isl.a isl.art.ImageTransparency=1-isl.a*(1-an.
+then isl.bubble.Visible=bv end if bv then isl.bubble.BackgroundTransparency=1-math.clamp((isl.sep-0.2)/0.4,0,1)*isl.a if isl.bubbleRim then isl.bubbleRim.Transparency=isl.bubble.BackgroundTransparency end isl.art.ImageTransparency=1-isl.a*(1-an.
 k)if isl.art.Image~=isl.cover.Image then isl.art.Image=isl.cover.Image end end
 isl.fadeStep(dt,now)local name=Q.name or Q.lastName if isl.text~=name and Q.name
 then isl.text=name isl.paintText()end local art=Q.asset if art and isl.cover.
@@ -34645,8 +34663,8 @@ __DARKLUA_BUNDLE_MODULES.cache.bw if not v then v={c=__modImpl()}
 __DARKLUA_BUNDLE_MODULES.cache.bw=v end return v.c end end do local function
 __modImpl()return function(env)local _nvL=env._nvL local createInstance=env.
 createInstance local gui=_G._nv_stageGui if not gui then return end local kit=_G
-._nv_kit local SUBTLE=(kit and kit.SUBTLE)or Color3.fromRGB(150,150,156)local
-WHITE,INK=Color3.fromRGB(242,242,244),Color3.fromRGB(18,18,20)local BOLD,MED=
+._nv_kit local SUBTLE=(kit and kit.SUBTLE)or Color3.fromRGB(146,150,156)local
+WHITE,INK=Color3.fromRGB(255,255,255),Color3.fromRGB(23,24,27)local BOLD,MED=
 Enum.Font.GothamBold,Enum.Font.GothamMedium local uis=game:GetService(
 'UserInputService')local tweenService=game:GetService('TweenService')local
 textService=game:GetService('TextService')local hs=game:GetService('HttpService'
@@ -34689,11 +34707,10 @@ _nv_setWrapVisible,true)end task.delay(0.08,function()if type(_nvL.setActiveTab)
 66),fg=Color3.fromRGB(122,138,255),title='Join our Discord',sub=
 'Giveaways, early updates and help',btn='Copy invite',doneBtn='Copied',doneSub=
 'Invite copied, paste it in Discord'},{key='plus',icon='sparkle',btnIcon=
-'sparkle',chip='Plus',bg=Color3.fromRGB(38,28,62),fg=Color3.fromRGB(168,120,255)
+'sparkle',chip='Plus',bg=Color3.fromRGB(37,38,42),fg=Color3.fromRGB(255,255,255)
 ,title='Scars Plus',sub='Exclusive commands, perks and early features',btn=
 'Get Plus',doneBtn='Link copied',doneSub='Open Scars.pro/purchase'},{key=
-'tags',icon='verified',btnIcon='link',chip='Nametags',bg=Color3.fromRGB(56,46,12
-),fg=Color3.fromRGB(245,197,66),title='Custom nametags',sub=
+'tags',icon='verified',btnIcon='link',chip='Nametags',bg=Color3.fromRGB(37,38,42),fg=Color3.fromRGB(255,255,255),title='Custom nametags',sub=
 'Stand out in every server with your own tag',btn='Get a tag',doneBtn=
 'Link copied',doneSub='Open Scars.pro/purchase'}}function M.bottom()local f=
 _G._nv_islandBottom if type(f)~='function'then return nil end local ok,v=pcall(f
@@ -34707,11 +34724,11 @@ game:GetService('CoreGui')end)end P.sg=sg local root=createInstance(
 'CanvasGroup',{Name='Promo',Size=UDim2.fromOffset(120,36),Position=UDim2.new(0.5
 ,-60,0,-44),BackgroundTransparency=1,BorderSizePixel=0,GroupTransparency=1,
 ZIndex=1,Parent=sg})P.root=root P.corner=createInstance('UICorner',{Parent=root,
-CornerRadius=UDim.new(0,28)})if _G._nv_glass then pcall(_G._nv_glass,root,28)end
+CornerRadius=UDim.new(0,6)})if _G._nv_glass then pcall(_G._nv_glass,root,14)end
 if _nvL.popRoots then _nvL.popRoots[root]=true end if _G._nv_applyUiOpacity then
 _G._nv_applyUiOpacity()end local surface=root:FindFirstChild('Surface')if
 surface then P.surfCorner=surface:FindFirstChildOfClass('UICorner')else root.
-BackgroundColor3=Color3.fromRGB(16,16,18)root.BackgroundTransparency=0 end P.
+BackgroundColor3=Color3.fromRGB(11,12,14)root.BackgroundTransparency=0 end P.
 shadow=root:FindFirstChild('DarkGlow')local sheen=createInstance('Frame',{Parent
 =root,Name='Sheen',Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.new(1,1,1),
 BorderSizePixel=0,ZIndex=3,Visible=false})P.sheenCorner=createInstance(
@@ -34747,7 +34764,7 @@ label(L,s.sub,MED,12,SUBTLE,66,33,200,16)local pill=createInstance('TextButton',
 {Parent=L,Name='Action',Text='',AutoButtonColor=false,BackgroundColor3=WHITE,
 BorderSizePixel=0,AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-14,0,32),
 Size=UDim2.fromOffset(100,32),ZIndex=6})createInstance('UICorner',{Parent=pill,
-CornerRadius=UDim.new(1,0)})s.pill=pill s.pillIcon=icon(pill,s.btnIcon,14,12,9,
+CornerRadius=UDim.new(0,6)})s.pill=pill s.pillIcon=icon(pill,s.btnIcon,14,12,9,
 INK)s.pillText=label(pill,s.btn,BOLD,13,INK,32,0,60,32)pill.MouseEnter:Connect(
 function()tw(pill,0.15,{BackgroundTransparency=0.12})end)pill.MouseLeave:
 Connect(function()tw(pill,0.15,{BackgroundTransparency=0})end)pill.Activated:
@@ -34756,15 +34773,14 @@ pill,0.94)end end function P.buildRow()local x=12 for k,s in slides do local w=
 textW(s.chip,BOLD,12)+26 local b=createInstance('TextButton',{Parent=P.row,
 AutoButtonColor=false,BorderSizePixel=0,Font=BOLD,TextSize=12,Text=s.chip,
 Position=UDim2.fromOffset(x,8),Size=UDim2.fromOffset(w,28),ZIndex=7,
-BackgroundColor3=WHITE})createInstance('UICorner',{Parent=b,CornerRadius=UDim.
-new(1,0)})b.Activated:Connect(function()if P.touchOpen then P.touchOpen=os.
+BackgroundColor3=WHITE})createInstance('UICorner',{Parent=b,CornerRadius=UDim.new(0,6)})b.Activated:Connect(function()if P.touchOpen then P.touchOpen=os.
 clock()end P.show(k)end)if _G._nv_pressable then pcall(_G._nv_pressable,b,0.94)
 end P.chips[k]=b x+=w+6 end local nw=textW('Not now',MED,12)+24 local no=
 createInstance('TextButton',{Parent=P.row,AutoButtonColor=false,BorderSizePixel=
 0,Font=MED,TextSize=12,Text='Not now',TextColor3=SUBTLE,BackgroundColor3=Color3.
 new(1,1,1),BackgroundTransparency=1,AnchorPoint=Vector2.new(1,0),Position=UDim2.
 new(1,-12,0,8),Size=UDim2.fromOffset(nw,28),ZIndex=7})createInstance('UICorner',
-{Parent=no,CornerRadius=UDim.new(1,0)})no.MouseEnter:Connect(function()tw(no,
+{Parent=no,CornerRadius=UDim.new(0,6)})no.MouseEnter:Connect(function()tw(no,
 0.15,{BackgroundTransparency=0.92})end)no.MouseLeave:Connect(function()tw(no,
 0.15,{BackgroundTransparency=1})end)no.Activated:Connect(function()P.leave()end)
 P.rowW=x-6+16+nw+12 end function P.paintChips()for k,b in P.chips do local on=k
@@ -34825,7 +34841,7 @@ max(20,math.floor(P.h.x+0.5))local y=math.floor(P.y.x+0.5)local vw=P.sg.
 AbsoluteSize.X local key=w..','..h..','..y..','..vw if key==P.geo then return
 end P.geo=key P.root.Size=UDim2.fromOffset(w,h)P.root.Position=vw>0 and UDim2.
 fromOffset(math.floor((vw-w)/2),y)or UDim2.new(0.5,-w/2,0,y)local r=UDim.new(0,
-math.floor(math.min(h/2,28)+0.5))P.corner.CornerRadius=r P.sheenCorner.
+math.floor(math.min(h/2,14)+0.5))P.corner.CornerRadius=r P.sheenCorner.
 CornerRadius=r if P.surfCorner then P.surfCorner.CornerRadius=r end end function
 P.fades(dt)local goal=(P.state=='leaving'or P.tucked)and 0 or 1 local a=ease(P.a
 ,goal,goal==1 and 9 or(P.tucked and 60 or 10),dt)local shown=goal==1 or a>0.01
@@ -34926,7 +34942,7 @@ type(name)=='string'and type(ids)=='table'then local idList={}for _,assetId in
 ids do local parsed=vars.parseAssetId(assetId)if parsed then idList[#idList+1]=
 parsed end end if#idList>0 then copy[name]=idList end end end return copy end
 vars.BLUE_NORMAL=Color3.fromRGB(25,115,230)vars.BLUE_HOVER=Color3.fromRGB(45,135
-,255)vars.GREEN_NORMAL=Color3.fromRGB(35,175,80)vars.GREEN_HOVER=Color3.fromRGB(
+,255)vars.GREEN_NORMAL=Color3.fromRGB(255,255,255)vars.GREEN_HOVER=Color3.fromRGB(
 50,200,95)vars.R6_DEFAULTS={Idle='rbxassetid://180435571',Walk=
 'rbxassetid://180426354',Run='rbxassetid://180426354',Jump=
 'rbxassetid://125750702',Fall='rbxassetid://180436148',Climb=
@@ -35045,8 +35061,8 @@ COLORS={Background=Color3.fromRGB(9,9,10),Surface=Color3.fromRGB(15,15,17),
 Surface2=Color3.fromRGB(21,21,23),Surface3=Color3.fromRGB(28,28,31),Border=
 Color3.fromRGB(58,58,62),Text=Color3.fromRGB(242,242,242),Muted=Color3.fromRGB(
 145,145,150),Accent=Color3.fromRGB(205,205,210),AccentHover=Color3.fromRGB(190,
-190,190),Accent2=Color3.fromRGB(105,105,110),Success=Color3.fromRGB(82,130,120),
-SuccessHover=Color3.fromRGB(105,170,142),Danger=Color3.fromRGB(225,65,80),
+190,190),Accent2=Color3.fromRGB(105,105,110),Success=Color3.fromRGB(37,38,42),
+SuccessHover=Color3.fromRGB(209,211,214),Danger=Color3.fromRGB(225,65,80),
 DangerHover=Color3.fromRGB(245,82,98)}vars.SEATED_TRY_ON_BLOCK_MESSAGE=
 [[Please wear avatars while standing still. Cannot wear avatars while sitting at the moment because of the avatar placement glitch similar to wearing while flying and wearing while doing a forward/backward swim. The bug/glitch is under maintenance and is fixing right away. Thank you for understanding.
 
@@ -36360,10 +36376,84 @@ local function buildClaw(ref)
     return holder
 end
 
+-- [Scars] tag do nome: branca por padrao, preta quando o toggle "Black tag" esta ligado
+local tagRoots=setmetatable({},{__mode='k'})
+local TAG_WHITE=Color3.fromRGB(38,39,43)
+local function paintTag(root)
+    if not root or not root.Parent then return end
+    local black=_G._nv_tagBlack==true
+    for _,d in ipairs(root:GetDescendants()) do
+        local inClaw=(d.Name==CLAW) or (d:FindFirstAncestor(CLAW)~=nil)
+        if d:IsA('UICorner') then
+            local p=d.Parent
+            if p and p:IsA('GuiObject') and not inClaw and p.Name~=CLAW and p.Name~='Slice' then
+                if d:GetAttribute('_scarsSq')==nil then
+                    d:SetAttribute('_scarsSq',true)
+                    d.CornerRadius=UDim.new(0,6)
+                end
+            end
+        elseif inClaw then
+            if d:IsA('Frame') and d.Name=='Slice' then
+                local o=d:GetAttribute('_scarsSl')
+                if o==nil then o=d.BackgroundColor3 d:SetAttribute('_scarsSl',o) end
+                d.BackgroundColor3=o
+            elseif d:IsA('ImageLabel') and d.Name=='ClawImage' then
+                local o=d:GetAttribute('_scarsSl')
+                if o==nil then o=d.ImageColor3 d:SetAttribute('_scarsSl',o) end
+                d.ImageColor3=o
+            end
+        elseif d:IsA('Frame') then
+            if d:GetAttribute('_scarsBg')~=nil or d.BackgroundTransparency<0.97 then
+                if d:GetAttribute('_scarsBg')==nil then
+                    d:SetAttribute('_scarsBg',d.BackgroundColor3)
+                    d:SetAttribute('_scarsBgT',d.BackgroundTransparency)
+                    local g=d:FindFirstChildOfClass('UIGradient')
+                    if g then g.Enabled=false end
+                end
+                d.BackgroundColor3=black and Color3.new(0,0,0) or TAG_WHITE
+                d.BackgroundTransparency=math.min(d:GetAttribute('_scarsBgT') or 0,0.05)
+                if not d:GetAttribute('_scarsHook') then
+                    d:SetAttribute('_scarsHook',true)
+                    d:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
+                        local want=(_G._nv_tagBlack==true) and Color3.new(0,0,0) or TAG_WHITE
+                        if d:GetAttribute('_scarsBg')~=nil and d.BackgroundColor3~=want then
+                            d.BackgroundColor3=want
+                        end
+                    end)
+                end
+            end
+        elseif d:IsA('TextLabel') or d:IsA('TextButton') then
+            local o=d:GetAttribute('_scarsTx')
+            if o==nil then o=d.TextColor3 d:SetAttribute('_scarsTx',o) end
+            local want=o
+            if d.TextColor3~=want then d.TextColor3=want end
+        end
+    end
+end
+_G._nv_applyTagBlack=function()
+    for root in pairs(tagRoots) do pcall(paintTag,root) end
+end
+local function trackTag(root)
+    if tagRoots[root] then return end
+    tagRoots[root]=true
+    local token=0
+    local function soon()
+        token+=1
+        local t=token
+        task.delay(0.15,function()
+            if t==token then pcall(paintTag,root) end
+        end)
+    end
+    root.DescendantAdded:Connect(soon)
+    soon()
+    task.delay(1,soon)
+    task.delay(3,soon)
+end
+
 local function brandIcon(label)
     local root=label:FindFirstAncestorWhichIsA('BillboardGui') or (label.Parent and label.Parent.Parent) or label.Parent
     if not root or root:GetAttribute('_scarsClaw') then return end
-    root:SetAttribute('_scarsClaw',true)
+    root:SetAttribute('_scarsClaw',true) pcall(trackTag,root)
     task.spawn(function()
         for _=1,12 do
             if not root.Parent then return end
@@ -36464,20 +36554,17 @@ return ms end ok,ms=pcall(function()return math.floor(game:GetService('Stats').
 Network.ServerStatsItem['Data Ping']:GetValue())end)return ok and ms or 0 end
 _nvL.gui=_nvL.lp:WaitForChild('PlayerGui')local mouse=_nvL.lp:GetMouse()local
 _isMobile=userInputService.TouchEnabled and not userInputService.KeyboardEnabled
-local C={PANEL=Color3.fromRGB(23,23,23),STROKE=Color3.fromRGB(55,55,55),ACCENT=
-Color3.fromRGB(226,226,226),TEXT=Color3.fromRGB(244,244,244),DIM=Color3.fromRGB(
-160,160,160),ACTION=Color3.fromRGB(238,238,238),DANGER=Color3.fromRGB(239,68,68)
-,BG=Color3.fromRGB(18,18,18),CARD=Color3.fromRGB(30,30,30),ELEVATED=Color3.
-fromRGB(40,40,40),OVERLAY=Color3.fromRGB(15,15,15),SHINE=Color3.fromRGB(255,255,
-255),DIV=Color3.fromRGB(44,44,44),SUB=Color3.fromRGB(205,205,205),TIME=Color3.
-fromRGB(190,190,190),GLOW=Color3.fromRGB(110,110,110)}function _G.
+local C={PANEL=Color3.fromRGB(23,24,27),STROKE=Color3.fromRGB(58,60,66),ACCENT=
+Color3.fromRGB(209,211,214),TEXT=Color3.fromRGB(255,255,255),DIM=Color3.fromRGB(146,150,156),ACTION=Color3.fromRGB(209,211,214),DANGER=Color3.fromRGB(232,96,96)
+,BG=Color3.fromRGB(23,24,27),CARD=Color3.fromRGB(37,38,42),ELEVATED=Color3.fromRGB(46,48,53),OVERLAY=Color3.fromRGB(11,12,14),SHINE=Color3.fromRGB(255,255,
+255),DIV=Color3.fromRGB(58,60,66),SUB=Color3.fromRGB(209,211,214),TIME=Color3.fromRGB(146,150,156),GLOW=Color3.fromRGB(160,160,168)}function _G.
 _nv_addBlendedShine(parent,radius,zIndex)if not parent then return end local
 prior=parent:FindFirstChild('SurfaceShine')if prior then return prior end local
 rad=radius or 10 local wash=createInstance('Frame',{Name='SurfaceShine',Size=
 UDim2.fromScale(1,1),BackgroundColor3=C.SHINE,BackgroundTransparency=0.88,
 BorderSizePixel=0,ZIndex=zIndex or(parent.ZIndex+1),Active=false})pcall(function
 ()wash.Interactable=false end)pcall(function()wash.Parent=parent end)pcall(
-function()createInstance('UICorner',{Parent=wash,CornerRadius=UDim.new(0,rad)})
+function()createInstance('UICorner',{Parent=wash,CornerRadius=UDim.new(0,_G._nv_sq(rad))})
 end)pcall(function()local washGrad=createInstance('UIGradient',{Rotation=90,
 Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.22),
 NumberSequenceKeypoint.new(0.42,0.58),NumberSequenceKeypoint.new(0.78,0.92),
@@ -36493,7 +36580,7 @@ wash=createInstance('Frame',{Name='ColorGradient',Size=UDim2.fromScale(1,1),
 BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=1,BorderSizePixel=0,
 ZIndex=zIndex or(parent.ZIndex+1),Active=false})pcall(function()wash.
 Interactable=false end)pcall(function()wash.Parent=parent end)pcall(function()
-createInstance('UICorner',{Parent=wash,CornerRadius=UDim.new(0,rad)})end)pcall(
+createInstance('UICorner',{Parent=wash,CornerRadius=UDim.new(0,_G._nv_sq(rad))})end)pcall(
 function()local washGrad=createInstance('UIGradient',{Rotation=90,Offset=Vector2
 .new(0,0.5),Color=_nv_accentColorSequence(),Transparency=NumberSequence.new({
 NumberSequenceKeypoint.new(0,0.22),NumberSequenceKeypoint.new(0.42,0.58),
@@ -36522,8 +36609,7 @@ createInstance('UICorner',{CornerRadius=UDim.new(0,radius or 14),Parent=glow})
 local glowGradient=createInstance('UIGradient',{Parent=glow})end glow.
 BackgroundColor3=C.ACCENT glow.BackgroundTransparency=bt glow.ZIndex=zIndex or
 parent.ZIndex glow.Visible=true local g=glow:FindFirstChildOfClass('UIGradient')
-if g then g.Rotation=rot g.Color=ColorSequence.new(C.ACCENT,Color3.fromRGB(16,16
-,18))g.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.22),
+if g then g.Rotation=rot g.Color=ColorSequence.new(C.ACCENT,Color3.fromRGB(11,12,14))g.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.22),
 NumberSequenceKeypoint.new(0.24,0.58),NumberSequenceKeypoint.new(0.52,0.9),
 NumberSequenceKeypoint.new(1,1)})end return glow end paint(existing,rotation or-
 35,0.55)paint(existing2,145,0.78)end function _G._nv_refreshPageGlows()local bag
@@ -36553,10 +36639,8 @@ createInstance('UIGradient')_nvL.cpStroke=createInstance('UIStroke')_nvL.
 sliderRegistry={}_nvL.applyTheme=function()end _nvL.applyThemeTo=function()end
 _nvL.currentThemeName='Modern'_G._nvThemeName=_nvL.currentThemeName _G.
 _nvSeedPalette=function(name)if name=='Dark'then name='Fluent'end if name~=
-'Modern'then return end C.BG=Color3.fromRGB(16,16,16)C.PANEL=Color3.fromRGB(18,
-18,18)C.CARD=Color3.fromRGB(28,28,28)C.ELEVATED=Color3.fromRGB(40,40,40)C.
-OVERLAY=Color3.fromRGB(12,12,12)C.ACCENT=Color3.fromRGB(226,226,226)C.ACTION=
-Color3.fromRGB(238,238,238)C.GLOW=Color3.fromRGB(110,110,110)end _nvL.
+'Modern'then return end C.BG=Color3.fromRGB(23,24,27)C.PANEL=Color3.fromRGB(23,24,27)C.CARD=Color3.fromRGB(37,38,42)C.ELEVATED=Color3.fromRGB(46,48,53)C.
+OVERLAY=Color3.fromRGB(11,12,14)C.ACCENT=Color3.fromRGB(255,255,255)C.ACTION=Color3.fromRGB(255,255,255)C.GLOW=Color3.fromRGB(160,160,168)end _nvL.
 notifEnabled=true _nvL.welcomeEnabled=true _nvL.menuWallpaper=''_nvL.
 menuWallpaperOpacity=0.5 _nvL.singleTabEnabled=false _nvL.tabOrder={1,2,3,4,5,6,7,8,9}_nvL.tabHidden={}_nvL.startTab=0 _nvL.cardHidden={}_nvL.autoHideNavbar=false
 _nvL.placeWindows=false _nvL.tabDocking=true _nvL.tabDockCorners={}_nvL.
@@ -36611,7 +36695,7 @@ false,islandFriends=_G._nv_islandFriends~=false,islandVoiceOn=_G._nv_islandVoice
 false,islandLyrics=_G._nv_islandLyrics==true,islandLyricsPane=_G.
 _nv_islandLyricsPane~=false,islandDock=_G._nv_islandDock=='left'and'left'or'top'
 ,hideRobloxUi=_G._nv_hideRobloxUi~=false,rbxChatDark=tonumber(_G._nv_rbxChatDark
-)or 0,rbxTopGlass=tonumber(_G._nv_rbxTopGlass)or 0,rbxLogo=_G._nv_rbxLogo==true,
+)or 0,rbxTopGlass=tonumber(_G._nv_rbxTopGlass)or 0,rbxLogo=_G._nv_rbxLogo==true,tagBlack=_G._nv_tagBlack==true,
 rbxTint=_G._nv_rbxTint==true,rbxTintA=tonumber(_G._nv_rbxTintA)or 0.6,rbxTintB=
 tonumber(_G._nv_rbxTintB)or 0.6,glassBlur=_G._nv_glassBlur~=false,playerArtBlur=
 _G._nv_playerArtBlur==true,tabOrder=_nvL.tabOrder,tabHidden=_nvL.tabHiddenList
@@ -36655,7 +36739,7 @@ false _G._nv_islandLyrics=src.islandLyrics==true _G._nv_islandLyricsPane=src.
 islandLyricsPane~=false _G._nv_islandDock=src.islandDock=='left'and'left'or'top'
 _G._nv_hideRobloxUi=src.hideRobloxUi~=false _G._nv_rbxChatDark=tonumber(src.
 rbxChatDark)or 0 _G._nv_rbxTopGlass=tonumber(src.rbxTopGlass)or 0 _G._nv_rbxLogo
-=src.rbxLogo==true _G._nv_rbxTint=src.rbxTint==true _G._nv_rbxTintA=tonumber(src
+=src.rbxLogo==true _G._nv_tagBlack=src.tagBlack==true if _G._nv_applyTagBlack then pcall(_G._nv_applyTagBlack)end _G._nv_rbxTint=src.rbxTint==true _G._nv_rbxTintA=tonumber(src
 .rbxTintA)or 0.6 _G._nv_rbxTintB=tonumber(src.rbxTintB)or 0.6 _G._nv_glassBlur=
 src.glassBlur~=false _G._nv_playerArtBlur=src.playerArtBlur==true if type(src.tabOrder)=='table'and(#src.tabOrder>=7 and#src.tabOrder<=9)then local seen,ok={},true for _,i in src.tabOrder do if type(i)~='number'or i%1~=0 or i<1 or i>9 or seen[i]then ok=false break end seen[i]=true end if ok then _nvL.tabOrder=table.clone(src.tabOrder)if not seen[8]then table.insert(_nvL.tabOrder,8)end if not seen[9]then table.insert(_nvL.tabOrder,9)end end end if type(src.tabHidden)=='table'then _nvL.tabHidden={}for _,i in src.tabHidden do if type(i)=='number'and i>=1 and i<=9 and i~=6 then _nvL.tabHidden[i]=true end end end if type(src.startTab)=='number'and src.startTab>=0 and src.startTab<=9 then _nvL.startTab=math.floor(src.startTab)end if type(src.cardHidden)=='table'then
 _nvL.cardHidden={}for n=1,math.min(#src.cardHidden,64)do local key=src.
@@ -36999,7 +37083,7 @@ Image='rbxassetid://137047199953006',ImageColor3=Color3.fromRGB(255,255,255),
 ScaleType=Enum.ScaleType.Fit,ZIndex=201})do local label=createInstance(
 'TextLabel',{Parent=_fab,BackgroundTransparency=1,AnchorPoint=Vector2.new(0,0.5)
 ,Position=UDim2.new(0,35,0.5,0),Size=UDim2.new(1,-46,1,0),Font=Enum.Font.
-GothamBold,TextSize=13,Text='Scars',TextColor3=Color3.fromRGB(255,255,255),
+GothamBold,TextSize=12,Text='SCARS',TextColor3=Color3.fromRGB(255,255,255),
 TextXAlignment=Enum.TextXAlignment.Left,ZIndex=201})_fabIcon:
 GetPropertyChangedSignal('ImageColor3'):Connect(function()label.TextColor3=
 _fabIcon.ImageColor3 end)end do local _fabBtn=createInstance('TextButton',{
@@ -37032,12 +37116,12 @@ BorderSizePixel=0,ZIndex=10,Visible=false,Parent=sg})local main=createInstance(
 'Frame',{Name='Main',AnchorPoint=Vector2.new(0,1),Size=UDim2.new(0,430,0,610),
 Position=UDim2.new(0,16,1,-82),BackgroundColor3=C.PANEL,BackgroundTransparency=0
 ,BorderSizePixel=0,ClipsDescendants=true,ZIndex=20,Visible=false,Parent=sg})
-createInstance('UICorner',{Parent=main,CornerRadius=UDim.new(0,16)})do local
+createInstance('UICorner',{Parent=main,CornerRadius=UDim.new(0,6)})do local
 _mainSink=createInstance('TextButton',{Parent=main,Name='InputSink',Size=UDim2.
 new(1,0,1,0),BackgroundTransparency=1,Text='',ZIndex=1,AutoButtonColor=false})
 end bgWallpaper.Visible=false bgWallpaper.Parent=main _nvL.grad=createInstance(
 'UIGradient',{Parent=main,Color=ColorSequence.new({ColorSequenceKeypoint.new(0,
-Color3.fromRGB(24,24,28)),ColorSequenceKeypoint.new(1,Color3.fromRGB(18,18,22))}
+Color3.fromRGB(23,24,27)),ColorSequenceKeypoint.new(1,Color3.fromRGB(23,24,27))}
 ),Rotation=180})local homeOverlay=nil do end _nvL.closeHomeOverlay=function()end
 do local _homeWash=nil end _nvL._fabOpenUI=function()if _G._nvDiscordHoldUi then
 return end if _nvL.isOpen then _nvL.isOpen=false if _G._nv_setWrapVisible then
@@ -37049,11 +37133,10 @@ ACCENT end end local musicCoverActive=false local musicIslandCover=
 createInstance('ImageLabel',{Name='MusicIslandCover',AnchorPoint=Vector2.new(0,0
 ),Position=UDim2.new(0,0,0,0),Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,
 Image='',ImageTransparency=1,ScaleType=Enum.ScaleType.Crop,ZIndex=3,Parent=main}
-)createInstance('UICorner',{Parent=musicIslandCover,CornerRadius=UDim.new(0,12)}
+)createInstance('UICorner',{Parent=musicIslandCover,CornerRadius=UDim.new(0,6)}
 )local _micDim=createInstance('Frame',{Parent=musicIslandCover,BackgroundColor3=
 Color3.fromRGB(0,0,0),BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.new(
-1,0,1,0),ZIndex=3})createInstance('UICorner',{Parent=_micDim,CornerRadius=UDim.
-new(0,12)})local _micDimGrad=createInstance('UIGradient',{Parent=_micDim,
+1,0,1,0),ZIndex=3})createInstance('UICorner',{Parent=_micDim,CornerRadius=UDim.new(0,6)})local _micDimGrad=createInstance('UIGradient',{Parent=_micDim,
 Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.4),
 NumberSequenceKeypoint.new(0.12,0.62),NumberSequenceKeypoint.new(0.22,0.78),
 NumberSequenceKeypoint.new(0.45,0.85),NumberSequenceKeypoint.new(0.55,0.85),
@@ -37100,11 +37183,11 @@ Position=UDim2.new(0,0,0,0),Size=UDim2.new(1,0,1,0),ClipsDescendants=true,ZIndex
 'ImageLabel',{Name='GlobalTabBg',BackgroundColor3=C.PANEL,BackgroundTransparency
 =1,BorderSizePixel=0,Position=UDim2.new(0,0,0,0),Size=UDim2.new(1,0,1,0),
 ScaleType=Enum.ScaleType.Crop,ImageTransparency=1,ZIndex=13,Visible=false})
-createInstance('UICorner',{Parent=_globalBg,CornerRadius=UDim.new(0,14)})local
+createInstance('UICorner',{Parent=_globalBg,CornerRadius=UDim.new(0,6)})local
 _globalOv=createInstance('Frame',{Name='GlobalTabOverlay',BackgroundColor3=C.
 OVERLAY,BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.new(1,0,1,0),
 ZIndex=14,Visible=false})createInstance('UICorner',{Parent=_globalOv,
-CornerRadius=UDim.new(0,14)})do local _globalBgLoaded=false end _nvL.
+CornerRadius=UDim.new(0,6)})do local _globalBgLoaded=false end _nvL.
 _homeShownAt=nil local _tabBuilt={}local function _nv_createTabFrame(idx,
 startVisible)local cf=createInstance('Frame',{Name='Content_'..ICONS[idx].name,
 BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.new(0,0,0,0),Size=
@@ -37150,31 +37233,31 @@ local _input local _btnRefs end local _fixedPanels={}_G._nv_glassParts=
 setmetatable({},{__mode='k'})do __DARKLUA_BUNDLE_MODULES.j()({createInstance=
 createInstance})end do __DARKLUA_BUNDLE_MODULES.k()({C=C,createInstance=
 createInstance,tween=tween,userInputService=userInputService})end _G.
-_nv_switchLook={ON=Color3.fromRGB(242,242,244),OFF=Color3.fromRGB(58,58,62),
-KNOB_ON=Color3.fromRGB(18,18,20),KNOB_OFF=Color3.new(1,1,1),TONE=0.4,MOTION=
+_nv_switchLook={ON=Color3.fromRGB(209,211,214),OFF=Color3.fromRGB(46,48,53),
+KNOB_ON=Color3.fromRGB(255,255,255),KNOB_OFF=Color3.fromRGB(146,150,156),TONE=0.35,MOTION=
 TweenInfo.new(0.22,Enum.EasingStyle.Quint,Enum.EasingDirection.Out)}_G.
 _nv_switchFills=_G._nv_switchFills or{}_G._nv_switchAccent=function()local c=_G.
 _nv_tintColor if typeof(c)~='Color3'then c=_G._nv_themeColor end if typeof(c)~=
-'Color3'then return Color3.new(1,1,1)end local h,s,v=c:ToHSV()return Color3.
-fromHSV(h,math.min(s,0.7),math.max(v,0.85))end _G._nv_repaintSwitches=function(
+'Color3'then return Color3.fromRGB(209,211,214)end local h,s,v=c:ToHSV()return Color3.
+fromHSV(h,0,math.max(v,0.85))end _G._nv_repaintSwitches=function(
 duration)local col=_G._nv_switchAccent()for fill in _G._nv_switchFills do if
 fill.Parent then tween(fill,TweenInfo.new(duration or 0.6),{BackgroundColor3=col
 })else _G._nv_switchFills[fill]=nil end end end _G._nv_switch=function(parent,on
-,o)o=o or{}local look=_G._nv_switchLook local W,H,KW,KH,PW,PH=52,26,32,22,44,30
+,o)o=o or{}local look=_G._nv_switchLook local W,H,KW,KH,PW,PH=44,24,18,18,22,18
 local track=createInstance(o.clickable and'TextButton'or'Frame')if o.clickable
 then track.Text=''track.AutoButtonColor=false end track.Name=o.name or'Switch'
 track.AnchorPoint=o.anchor or Vector2.new(1,0.5)track.Position=o.position or
 UDim2.new(1,-14,0.5,0)track.Size=UDim2.fromOffset(W,H)track.BorderSizePixel=0
-track.ZIndex=o.z or 21 track.BackgroundColor3=Color3.new(1,1,1)track.
-BackgroundTransparency=0.86 track:SetAttribute('NvNoTone',true)createInstance(
-'UICorner',{Parent=track,CornerRadius=UDim.new(1,0)})local fill=createInstance(
+track.ZIndex=o.z or 21 track.BackgroundColor3=Color3.fromRGB(46,48,53)track.
+BackgroundTransparency=0 track:SetAttribute('NvNoTone',true)createInstance(
+'UICorner',{Parent=track,CornerRadius=UDim.new(1,0)})createInstance('UIStroke',{Parent=track,Color=Color3.fromRGB(58,60,66),Thickness=1,Transparency=0.25,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})local fill=createInstance(
 'Frame',{Parent=track,Name='Fill',Size=UDim2.fromScale(1,1),
 BackgroundTransparency=1,BorderSizePixel=0,ZIndex=track.ZIndex})fill:
 SetAttribute('NvNoTone',true)_G._nv_switchFills[fill]=true fill.Destroying:
 Connect(function()_G._nv_switchFills[fill]=nil end)createInstance('UICorner',{
 Parent=fill,CornerRadius=UDim.new(1,0)})local knob=createInstance('Frame',{
 Parent=track,Name='Knob',AnchorPoint=Vector2.new(0.5,0.5),Size=UDim2.fromOffset(
-KW,KH),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0,ZIndex=track.ZIndex+
+KW,KH),BackgroundColor3=Color3.fromRGB(146,150,156),BorderSizePixel=0,ZIndex=track.ZIndex+
 1})knob:SetAttribute('NvNoTone',true)createInstance('UICorner',{Parent=knob,
 CornerRadius=UDim.new(1,0)})local rim=createInstance('UIStroke',{Parent=knob,
 Name='GlassRim',Color=Color3.new(1,1,1),Thickness=1,Transparency=1})pcall(
@@ -37185,12 +37268,12 @@ token,travelAt=nil,nil,0,0 local PRESS=TweenInfo.new(0.2,Enum.EasingStyle.Quint,
 Enum.EasingDirection.Out)local SETTLE=TweenInfo.new(0.16,Enum.EasingStyle.Quad,
 Enum.EasingDirection.Out)local GLIDE=TweenInfo.new(0.3,Enum.EasingStyle.Quart,
 Enum.EasingDirection.Out)local FILL=TweenInfo.new(0.3,Enum.EasingStyle.Quad,Enum
-.EasingDirection.Out)local NOW=TweenInfo.new(0)local LENS,ON_FILL=0.82,0.25
-local accent=_G._nv_switchAccent local function knobX(v)return v and(W-2-KW/2)or
-(2+KW/2)end local function render(info)local lens=pressed and drag~=nil and drag
+.EasingDirection.Out)local NOW=TweenInfo.new(0)local LENS,ON_FILL=0.82,0.08
+local accent=_G._nv_switchAccent local function knobX(v)return v and(W-3-KW/2)or
+(3+KW/2)end local function render(info)local lens=pressed and drag~=nil and drag
 .moved==true local kg={Size=lens and UDim2.fromOffset(PW,PH)or UDim2.fromOffset(
 KW,KH),Position=UDim2.new(0,knobX(state),0.5,0),BackgroundTransparency=lens and
-LENS or 0}local fg={BackgroundTransparency=state and ON_FILL or 1}fill.
+LENS or 0,BackgroundColor3=state and look.KNOB_ON or look.KNOB_OFF}local fg={BackgroundTransparency=state and ON_FILL or 1}fill.
 BackgroundColor3=accent()if info then tween(knob,info,kg)tween(fill,info,fg)
 tween(rim,info,{Transparency=lens and 0.25 or 1})else knob.Size,knob.Position,
 knob.BackgroundTransparency=kg.Size,kg.Position,kg.BackgroundTransparency fill.
@@ -37234,22 +37317,24 @@ IsA('GuiButton')then hookPress(track)else local p,depth=parent,0 while p and
 depth<3 and not p:IsA('GuiButton')do p,depth=p.Parent,depth+1 end if p and p:
 IsA('GuiButton')then hookPress(p)else track.ChildAdded:Connect(function(c)if c:
 IsA('GuiButton')then hookPress(c)end end)end end return set,track,knob end
-function _G._nv_glass(obj,radius,noShadow)obj.BorderSizePixel=0 local corner=obj
+function _G._nv_glass(obj,radius,noShadow)obj.BorderSizePixel=0 local r=type(radius)=='number'and(radius>=24 and 14 or radius)or 14 r=_G._nv_sq(r) local corner=obj
 :FindFirstChildOfClass('UICorner')or createInstance('UICorner',{Parent=obj})
-corner.CornerRadius=UDim.new(0,radius)local surface=obj if obj:IsA('CanvasGroup'
+corner.CornerRadius=UDim.new(0,_G._nv_sq(r))local surface=obj if obj:IsA('CanvasGroup'
 )then obj.BackgroundTransparency=1 surface=createInstance('Frame',{Parent=obj,
 Name='Surface',Size=UDim2.fromScale(1,1),BorderSizePixel=0,ZIndex=2})
-createInstance('UICorner',{Parent=surface,CornerRadius=UDim.new(0,radius)})end
-surface.BackgroundColor3=Color3.new(1,1,1)surface.BackgroundTransparency=0 local
+createInstance('UICorner',{Parent=surface,CornerRadius=UDim.new(0,_G._nv_sq(r))})end
+surface.BackgroundColor3=Color3.new(1,1,1)surface.BackgroundTransparency=0.6 local
 rimHost=obj:IsA('CanvasGroup')and surface or obj local body=createInstance(
-'UIGradient',{Parent=surface,Name='Body',Rotation=90,Color=ColorSequence.new(
-Color3.fromRGB(8,8,9),Color3.fromRGB(26,26,28))})local rim=createInstance(
+'UIGradient',{Parent=surface,Name='Body',Rotation=135,Color=ColorSequence.new({
+ColorSequenceKeypoint.new(0,Color3.fromRGB(96,102,110)),
+ColorSequenceKeypoint.new(0.45,Color3.fromRGB(60,64,70)),
+ColorSequenceKeypoint.new(1,Color3.fromRGB(32,35,39))})})if not surface:FindFirstChild('ScarsGlassSheen')then local sheen=createInstance('Frame',{Parent=surface,Name='ScarsGlassSheen',Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(209,211,214),BackgroundTransparency=0.94,BorderSizePixel=0,ZIndex=1,Active=false})pcall(function()sheen.Interactable=false end)sheen:SetAttribute('NvNoTone',true)createInstance('UICorner',{Parent=sheen,CornerRadius=UDim.new(0,_G._nv_sq(r))})createInstance('UIGradient',{Parent=sheen,Rotation=125,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.28),NumberSequenceKeypoint.new(0.32,0.78),NumberSequenceKeypoint.new(0.7,1),NumberSequenceKeypoint.new(1,1)})})end local rim=createInstance(
 'UIStroke',{Parent=rimHost,Name='Rim',ApplyStrokeMode=Enum.ApplyStrokeMode.
-Border,Color=Color3.new(1,1,1),Thickness=1})pcall(function()rim.
+Border,Color=Color3.fromRGB(146,150,156),Thickness=1})pcall(function()rim.
 BorderStrokePosition=Enum.BorderStrokePosition.Inner end)local light=
-createInstance('UIGradient',{Parent=rim,Rotation=90,Transparency=NumberSequence.
-new({NumberSequenceKeypoint.new(0,0.84),NumberSequenceKeypoint.new(0.5,0.92),
-NumberSequenceKeypoint.new(1,0.78)})})_G._nv_glassParts[body]=rim if _G.
+createInstance('UIGradient',{Parent=rim,Rotation=135,Transparency=NumberSequence.
+new({NumberSequenceKeypoint.new(0,0.32),NumberSequenceKeypoint.new(0.38,0.68),
+NumberSequenceKeypoint.new(0.78,0.8),NumberSequenceKeypoint.new(1,0.56)})})_G._nv_glassParts[body]=rim if _G.
 _nv_paintGlass then _G._nv_paintGlass(body,rim)end if not noShadow then pcall(
 function()local s=createInstance('UIShadow',{Name='DarkGlow',Color=Color3.new(0,
 0,0),BlurRadius=UDim.new(0,26),Offset=UDim2.fromOffset(0,10),Transparency=0.45,
@@ -37258,7 +37343,7 @@ Transparency=_G._nv_glowT(s,0.45+0.55*obj.GroupTransparency)end obj:
 GetPropertyChangedSignal('GroupTransparency'):Connect(follow)follow()else s.
 Transparency=_G._nv_glowT(s,0.45)end end)end return rim end _G._nv_glowT=_G.
 _nv_glowT or function(sh,t)sh:SetAttribute('NvGlowT',t)return t end _G.
-_nv_glass(_fab,FAB_H/2)do __DARKLUA_BUNDLE_MODULES.l()({_nvL=_nvL,
+_nv_glass(_fab,12)do __DARKLUA_BUNDLE_MODULES.l()({_nvL=_nvL,
 _safeLoadstring=_safeLoadstring})__DARKLUA_BUNDLE_MODULES.m()({})end do
 __DARKLUA_BUNDLE_MODULES.u()({C=C,ICONS=ICONS,_globalBg=_globalBg,_globalOv=
 _globalOv,_isMobile=_isMobile,_nvAny=_nvAny,_nvClear=_nvClear,_nvL=_nvL,
@@ -37493,19 +37578,19 @@ math.abs(ay-by)>4 then return ay<by end return a.AbsolutePosition.X<b.
 AbsolutePosition.X end)for i,child in items do _G._nv_reveal(child,(opts.delay
 or 0)+math.min((i-1)*(opts.step or 0.035),0.3),opts.rise)end end function _G.
 _nv_pageSurface(frame,interactive)frame.BorderSizePixel=0 frame.BackgroundColor3
-=Color3.new(1,1,1)frame.BackgroundTransparency=0.965 local corner=frame:
+=Color3.fromRGB(37,38,42)frame.BackgroundTransparency=0.14 local corner=frame:
 FindFirstChildOfClass('UICorner')or createInstance('UICorner',{Parent=frame})
-corner.CornerRadius=UDim.new(0,12)local fill=frame:FindFirstChildOfClass(
+corner.CornerRadius=UDim.new(0,6)local fill=frame:FindFirstChildOfClass(
 'UIGradient')if fill then fill:Destroy()end local stroke=frame:
 FindFirstChildOfClass('UIStroke')or createInstance('UIStroke',{Parent=frame})
-stroke.Enabled=true stroke.Color=Color3.new(1,1,1)stroke.Thickness=1 stroke.
-Transparency=0.94 stroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border if
+stroke.Enabled=true stroke.Color=C.STROKE stroke.Thickness=1 stroke.
+Transparency=0.28 stroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border if
 interactive then frame.AutoButtonColor=false _G._nv_pressable(frame)frame.
 MouseEnter:Connect(function()tween(frame,TweenInfo.new(0.14),{
-BackgroundTransparency=0.92})tween(stroke,TweenInfo.new(0.14),{Transparency=0.86
+BackgroundColor3=C.ELEVATED,BackgroundTransparency=0.06})tween(stroke,TweenInfo.new(0.14),{Color=C.ACCENT,Transparency=0.55
 })end)frame.MouseLeave:Connect(function()tween(frame,TweenInfo.new(0.18),{
-BackgroundTransparency=0.965})tween(stroke,TweenInfo.new(0.18),{Transparency=
-0.94})end)end return stroke end function _G._nv_pageSearch(card,input)card.
+BackgroundColor3=C.CARD,BackgroundTransparency=0.14})tween(stroke,TweenInfo.new(0.18),{Color=C.STROKE,Transparency=
+0.28})end)end return stroke end function _G._nv_pageSearch(card,input)card.
 ClipsDescendants=false local stroke=_G._nv_pageSurface(card,false)card.
 BackgroundTransparency=0.955 input.AnchorPoint=Vector2.new(input.AnchorPoint.X,
 0.5)input.Position=UDim2.new(input.Position.X.Scale,input.Position.X.Offset,0.5,
@@ -37555,7 +37640,7 @@ BorderSizePixel=0,Active=false})pcall(function()fade.Interactable=false end)fade
 .ZIndex=opts.zIndex or 45 fade.AnchorPoint=opts.anchor or Vector2.new(1,1)fade.
 Position=opts.position or UDim2.fromScale(1,1)fade.Size=opts.size or UDim2.new(1
 ,0,0,36)fade.Parent=parent if opts.radius and opts.radius>0 then createInstance(
-'UICorner',{Parent=fade,CornerRadius=UDim.new(0,opts.radius)})end local g=
+'UICorner',{Parent=fade,CornerRadius=UDim.new(0,_G._nv_sq(opts.radius))})end local g=
 createInstance('UIGradient',{Name='FadeGradient',Rotation=opts.rotation or 270,
 Offset=Vector2.new(0,0),Color=ColorSequence.new(C.PANEL),Transparency=
 NumberSequence.new({NumberSequenceKeypoint.new(0,0.28),NumberSequenceKeypoint.
@@ -37584,11 +37669,11 @@ GetPropertyChangedSignal('AbsoluteCanvasSize'):Connect(sync)scroll:
 GetPropertyChangedSignal('AbsoluteWindowSize'):Connect(sync)task.defer(sync)
 return top,bot end local function makeCard(parent,yOffset,height)local card=
 createInstance('Frame',{Parent=parent,BackgroundColor3=C.CARD,
-BackgroundTransparency=0.35,BorderSizePixel=0,ClipsDescendants=true,Position=
+BackgroundTransparency=0.12,BorderSizePixel=0,ClipsDescendants=true,Position=
 UDim2.new(0,10,0,yOffset),Size=UDim2.new(1,-20,0,height),ZIndex=12})
-createInstance('UICorner',{Parent=card,CornerRadius=UDim.new(0,8)})local s=
+createInstance('UICorner',{Parent=card,CornerRadius=UDim.new(0,6)})local s=
 createInstance('UIStroke',{Parent=card,Color=C.STROKE,Thickness=1,Transparency=
-0.55,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})pcall(function()s.LineJoinMode
+0.28,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})pcall(function()s.LineJoinMode
 =Enum.LineJoinMode.Round end)return card end local function makeRow(parent,
 yOffset,label,value,showDivider)local row=createInstance('Frame',{Parent=parent,
 BackgroundTransparency=1,Position=UDim2.new(0,0,0,yOffset),Size=UDim2.new(1,0,0,
@@ -37620,25 +37705,24 @@ _nvFloatCloseRest=setmetatable({},{__mode='k'})_G._nv_placeFloatingPanel=
 function(pnl)return __DARKLUA_BUNDLE_MODULES.z()({_fixedPanels=_fixedPanels,_nvL
 =_nvL,screen=screen},pnl)end function _G._nv_utilitySurface(pnl)pnl.
 BackgroundTransparency=1 local corner=pnl:FindFirstChildOfClass('UICorner')or
-createInstance('UICorner',{Parent=pnl})corner.CornerRadius=UDim.new(0,20)local
+createInstance('UICorner',{Parent=pnl})corner.CornerRadius=UDim.new(0,8)local
 surface=pnl:FindFirstChild('UtilitySurface')or createInstance('Frame',{Parent=
 pnl})surface.Name='UtilitySurface'surface.Size=UDim2.fromScale(1,1)surface.
-BackgroundColor3=Color3.new(1,1,1)surface.BackgroundTransparency=0.06 surface.
+BackgroundColor3=Color3.new(1,1,1)surface.BackgroundTransparency=0.02 surface.
 BorderSizePixel=0 surface.Active=false surface.ZIndex=pnl.ZIndex local round=
 surface:FindFirstChildOfClass('UICorner')or createInstance('UICorner',{Parent=
-surface})round.CornerRadius=UDim.new(0,20)local g=surface:FindFirstChildOfClass(
+surface})round.CornerRadius=UDim.new(0,8)local g=surface:FindFirstChildOfClass(
 'UIGradient')or createInstance('UIGradient',{Parent=surface})surface.
-BackgroundTransparency=0 g.Rotation=90 g.Color=ColorSequence.new(Color3.fromRGB(
-8,8,9),Color3.fromRGB(26,26,28))corner.CornerRadius=UDim.new(0,28)round.
-CornerRadius=UDim.new(0,28)local edge=pnl:FindFirstChildOfClass('UIStroke')or
+BackgroundTransparency=0 g.Rotation=90 g.Color=ColorSequence.new(Color3.fromRGB(37,38,42),Color3.fromRGB(23,24,27))corner.CornerRadius=UDim.new(0,8)round.
+CornerRadius=UDim.new(0,8)local edge=pnl:FindFirstChildOfClass('UIStroke')or
 surface:FindFirstChildOfClass('UIStroke')or createInstance('UIStroke',{Parent=
 surface})edge.Parent=surface edge.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
-edge.Color=Color3.new(1,1,1)edge.Thickness=1 edge.Transparency=0 pcall(function(
+edge.Color=Color3.fromRGB(58,60,66)edge.Thickness=1 edge.Transparency=0 pcall(function(
 )edge.BorderStrokePosition=Enum.BorderStrokePosition.Inner end)local rim=edge:
 FindFirstChildOfClass('UIGradient')or createInstance('UIGradient',{Parent=edge})
 rim.Rotation=90 rim.Color=ColorSequence.new(Color3.new(1,1,1))rim.Transparency=
-NumberSequence.new({NumberSequenceKeypoint.new(0,0.84),NumberSequenceKeypoint.
-new(0.5,0.92),NumberSequenceKeypoint.new(1,0.78)})if _G._nv_glassParts then _G.
+NumberSequence.new({NumberSequenceKeypoint.new(0,0.22),NumberSequenceKeypoint.
+new(0.5,0.45),NumberSequenceKeypoint.new(1,0.35)})if _G._nv_glassParts then _G.
 _nv_glassParts[g]=edge if _G._nv_paintGlass then _G._nv_paintGlass(g,edge)end
 end if not pnl:FindFirstChild('DarkGlow')then pcall(function()local sh=
 createInstance('UIShadow',{Name='DarkGlow',Color=Color3.new(0,0,0),BlurRadius=
@@ -38173,18 +38257,6 @@ _initAutomatePanel=_initAutomatePanel _initAnimBundlePanel=function()return
 __DARKLUA_BUNDLE_MODULES.aE()({C=C,_cs=_cs,_nvL=_nvL,createInstance=
 createInstance,makeFloatingPanel=makeFloatingPanel,makePanelTitleBar=
 makePanelTitleBar,tween=tween})end _G._initAnimBundlePanel=_initAnimBundlePanel
-pcall(function()
-    if not(isfile and readfile and isfile('Scars/anim_bundle.json')) then return end
-    if not string.find(readfile('Scars/anim_bundle.json'),'"bundle"',1,true) then return end
-    local function run()
-        pcall(function()
-            if _G._animBundlePanel~=nil then return end
-            _G._nvEnsurePanel('_animBundlePanel',_G._initAnimBundlePanel)
-            if _G._animBundlePanel then _G._animBundlePanel.Visible=false end
-        end)
-    end
-    if _G._nvAfterBoot then _G._nvAfterBoot(1,run) else task.defer(run) end
-end)
 _initFakelagPanel=function()return __DARKLUA_BUNDLE_MODULES.aF()({_cs=_cs,_nvL=
 _nvL,bgWallpaper=bgWallpaper,makeFloatingPanel=makeFloatingPanel,
 makePanelTitleBar=makePanelTitleBar})end _G._initFakelagPanel=_initFakelagPanel
@@ -38259,7 +38331,7 @@ TextXAlignment.Left,TextColor3=C.TEXT,Text='Prefix',ZIndex=14})local inputBg=
 createInstance('Frame',{Parent=row,AnchorPoint=Vector2.new(1,0.5),Position=UDim2
 .new(1,-14,0.5,0),Size=UDim2.new(0,52,0,24),BackgroundColor3=C.CARD,
 BackgroundTransparency=0.55,BorderSizePixel=0,ZIndex=14,ClipsDescendants=true})
-createInstance('UICorner',{Parent=inputBg,CornerRadius=UDim.new(0,10)})local
+createInstance('UICorner',{Parent=inputBg,CornerRadius=UDim.new(0,6)})local
 inputStroke=createInstance('UIStroke',{Parent=inputBg,Color=C.STROKE,Thickness=1
 ,Transparency=0.3})local prefixBox=createInstance('TextBox',{Parent=inputBg,
 BackgroundTransparency=1,Size=UDim2.new(1,0,1,0),Font=font,TextSize=13,
@@ -38313,13 +38385,13 @@ builders[8]=function(panel)
         Card=C.CARD or C.PANEL,
         Raised=C.ELEVATED or C.CARD,
         Line=C.STROKE or C.DIV,
-        Accent=Color3.fromRGB(164,166,172),
-        AccentDark=Color3.fromRGB(72,74,80),
+        Accent=C.ACCENT or Color3.fromRGB(209,211,214),
+        AccentDark=Color3.fromRGB(62,62,70),
         Text=C.TEXT,
-        Muted=C.SUB or C.DIM,
-        Green=Color3.fromRGB(125,205,155),
-        Red=C.DANGER or Color3.fromRGB(210,75,75),
-        Gold=Color3.fromRGB(172,174,180),
+        Muted=C.DIM or C.SUB,
+        Green=Color3.fromRGB(255,255,255),
+        Red=C.DANGER or Color3.fromRGB(232,96,96),
+        Gold=C.ACCENT or Color3.fromRGB(209,211,214),
     }
     local source=[====================[
 -- Avatar Copier v28.1.0
@@ -41169,20 +41241,44 @@ Store.load()
 local Lang = {Code = "en", Exact = {}, Patterns = {}, Fragments = {}}
 Lang.Codes = {"en", "pt", "es", "ru", "id", "vi"}
 Lang.Names = {auto = "Automatic", en = "English", pt = "Português", es = "Español", ru = "Русский", id = "Bahasa Indonesia", vi = "Tiếng Việt"}
+-- Languages beyond the six columns of Lang.Data: Lang.Extra[code] holds "English<TAB>translation" lines
+-- (same "~pattern" and "%1" rules). A language with no block here falls back to English.
+Lang.Extra = {}
+-- Roblox locale ids (lowercase, "-") mapped to the code used here. Chinese is split into simplified/traditional.
+Lang.Aliases = {["zh"] = "zh-hans", ["zh-cn"] = "zh-hans", ["zh-sg"] = "zh-hans", ["zh-tw"] = "zh-hant", ["zh-hk"] = "zh-hant", ["zh-mo"] = "zh-hant", ["in"] = "id"}
+function Lang.known(code)
+    return table.find(Lang.Codes, code) ~= nil or type(Lang.Extra[code]) == "string"
+end
+function Lang.locale()
+    local raw = ""
+    pcall(function()
+        local service = game:GetService("LocalizationService")
+        raw = service.RobloxLocaleId or ""
+        if raw == "" then raw = service.SystemLocaleId or "" end
+    end)
+    if raw == "" then pcall(function() raw = lp.LocaleId end) end
+    return (tostring(raw):lower():gsub("_", "-"))
+end
 function Lang.detect()
-    local ok, locale = pcall(function() return lp.LocaleId end)
-    local code = (ok and type(locale) == "string" and locale or ""):lower():sub(1, 2)
-    if code == "in" then code = "id" end
-    return table.find(Lang.Codes, code) and code or "en"
+    local locale = Lang.locale()
+    local base = locale:match("^(%a+)") or "en"
+    local list = {Lang.Aliases[locale], locale, Lang.Aliases[base], base}
+    for index = 1, 4 do
+        local code = list[index]
+        if code and Lang.known(code) then return code end
+    end
+    return "en"
 end
 function Lang.load(choice)
     local code = choice == "auto" and Lang.detect() or choice
-    if not table.find(Lang.Codes, code) then code = "en" end
+    if not Lang.known(code) then code = "en" end
     Lang.Code = code
     Lang.Exact, Lang.Patterns, Lang.Fragments = {}, {}, {}
-    if code == "en" or type(Lang.Data) ~= "string" then return end
-    local column = table.find(Lang.Codes, code)
-    for line in Lang.Data:gmatch("[^\n]+") do
+    if code == "en" then return end
+    local data, column = Lang.Data, table.find(Lang.Codes, code)
+    if not column then data, column = Lang.Extra[code], 2 end
+    if type(data) ~= "string" then return end
+    for line in data:gmatch("[^\n]+") do
         local cells = {}
         for cell in (line .. "\t"):gmatch("([^\t]*)\t") do table.insert(cells, (cell:gsub("\\n", "\n"))) end
         local english, text = cells[1], cells[column]
@@ -45044,8 +45140,8 @@ Toast.Text = game:GetService("TextService")
 Toast.DefaultTheme = {
     Background = Color3.fromRGB(24, 22, 36), Text = Color3.fromRGB(231, 231, 235),
     Muted = Color3.fromRGB(169, 169, 176), Line = Color3.fromRGB(78, 78, 84),
-    Kinds = {info = Color3.fromRGB(158, 158, 166), success = Color3.fromRGB(137, 221, 187),
-        warning = Color3.fromRGB(239, 205, 143), error = Color3.fromRGB(244, 151, 171)},
+    Kinds = {info = Color3.fromRGB(158, 158, 166), success = Color3.fromRGB(255,255,255),
+        warning = Color3.fromRGB(255,255,255), error = Color3.fromRGB(244, 151, 171)},
 }
 Toast.KindGlyphs = {info = "info", success = "check", warning = "alert", error = "cross"}
 Toast.Badge = 24
@@ -45144,7 +45240,7 @@ function Toast:Notify(spec)
     local holder = toastNew("Frame", {Name = "Toast", BackgroundTransparency = 1, Size = UDim2.fromOffset(width, height), LayoutOrder = self.Order, ZIndex = 200}, self.Container)
     local card = toastNew("CanvasGroup", {BackgroundColor3 = theme.Background, BackgroundTransparency = 0.06, Size = UDim2.fromScale(1, 1),
         Position = UDim2.fromOffset(24, 0), GroupTransparency = 1, BorderSizePixel = 0, ZIndex = 200}, holder)
-    toastNew("UICorner", {CornerRadius = UDim.new(0, 12)}, card)
+    toastNew("UICorner", {CornerRadius = UDim.new(0, 6)}, card)
     toastNew("UIStroke", {Color = featured and color or theme.Line, Transparency = featured and 0.25 or 0.4, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, card)
     local wash = toastNew("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 200}, card)
     toastNew("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, featured and 0.7 or 0.84), NumberSequenceKeypoint.new(0.45, featured and 0.92 or 0.97), NumberSequenceKeypoint.new(1, 1)})}, wash)
@@ -45152,12 +45248,12 @@ function Toast:Notify(spec)
     if featured then badgeTop = 10 end
     local badge = toastNew("Frame", {Position = UDim2.fromOffset(10, badgeTop), Size = UDim2.fromOffset(badgeSize, badgeSize), BackgroundColor3 = color,
         BackgroundTransparency = 0.82, BorderSizePixel = 0, ZIndex = 201}, card)
-    toastNew("UICorner", {CornerRadius = featured and UDim.new(0, 12) or UDim.new(1, 0)}, badge)
+    toastNew("UICorner", {CornerRadius = featured and UDim.new(0, 6) or UDim.new(1, 0)}, badge)
     toastNew("UIStroke", {Color = color, Transparency = 0.55, Thickness = 1}, badge)
     local drew = false
     if type(spec.Image) == "string" and spec.Image ~= "" then
         local picture = toastNew("ImageLabel", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = spec.Image, ScaleType = Enum.ScaleType.Crop, ZIndex = 202}, badge)
-        toastNew("UICorner", {CornerRadius = featured and UDim.new(0, 12) or UDim.new(1, 0)}, picture)
+        toastNew("UICorner", {CornerRadius = featured and UDim.new(0, 6) or UDim.new(1, 0)}, picture)
         drew = true
     end
     if not drew and spec.Icon and type(self.Options.Icon) == "function" then
@@ -45184,7 +45280,7 @@ function Toast:Notify(spec)
         local buttonWidth = math.clamp((ok and math.ceil(bounds.X) or 80) + 28, 90, textWidth)
         actionButton = toastNew("TextButton", {Position = UDim2.fromOffset(textLeft, top + titleHeight + (textHeight > 0 and textHeight + 1 or 0) + 8), Size = UDim2.fromOffset(buttonWidth, 30),
             BackgroundColor3 = color, Text = label, TextColor3 = theme.Background, Font = self.Font.Bold, TextSize = 13, AutoButtonColor = false, BorderSizePixel = 0, ZIndex = 205}, card)
-        toastNew("UICorner", {CornerRadius = UDim.new(0, 9)}, actionButton)
+        toastNew("UICorner", {CornerRadius = UDim.new(0, 6)}, actionButton)
     end
 
     local handle = {Closed = false}
@@ -45229,8 +45325,8 @@ local UI = {Tab = "Avatar", Collection = "Favorites", Visible = true, Minimized 
     Rotation = 0, Pitch = 0.05, Zoom = 1, PreviewModel = nil, ModalAction = nil, SearchGeneration = 0}
 UI.C = {Base = Color3.fromRGB(19, 18, 29), Card = Color3.fromRGB(30, 28, 45), Raised = Color3.fromRGB(41, 37, 59),
     Line = Color3.fromRGB(78, 78, 84), Accent = Color3.fromRGB(158, 158, 166), AccentDark = Color3.fromRGB(91, 91, 99),
-    Text = Color3.fromRGB(231, 231, 235), Muted = Color3.fromRGB(169, 169, 176), Green = Color3.fromRGB(137, 221, 187),
-    Red = Color3.fromRGB(244, 151, 171), Gold = Color3.fromRGB(239, 205, 143)}
+    Text = Color3.fromRGB(231, 231, 235), Muted = Color3.fromRGB(169, 169, 176), Green = Color3.fromRGB(255,255,255),
+    Red = Color3.fromRGB(244, 151, 171), Gold = Color3.fromRGB(255,255,255)}
 local embeddedPalette = _G.Copier_EmbeddedTheme
 if type(embeddedPalette) == "table" then
     for key, value in pairs(embeddedPalette) do
@@ -46813,7 +46909,31 @@ function UI.setLanguage(choice)
     pcall(UI.selectTab, UI.Tab)
     App.persist()
 end
-function UI.round(item, radius) return UI.new("UICorner", {CornerRadius = UDim.new(0, radius or 14)}, item) end
+-- Automatic follows the Roblox language, also when it is changed while the script is running.
+function Lang.follow()
+    if Lang.Followed then return end
+    Lang.Followed = true
+    pcall(function()
+        local conn
+        conn = game:GetService("LocalizationService"):GetPropertyChangedSignal("RobloxLocaleId"):Connect(function()
+            if not IsAlive() then conn:Disconnect(); return end
+            if Store.Settings.Language == "auto" then pcall(UI.setLanguage, "auto") end
+        end)
+    end)
+end
+function UI.round(item, radius)
+    local r = radius or 14
+    local okSize, size = pcall(function() return item.Size end)
+    local sx, sy = 0, 0
+    if okSize and typeof(size) == "UDim2" then sx, sy = size.X.Offset, size.Y.Offset end
+    local m = (sx > 0 and sy > 0) and math.min(sx, sy) or ((sx > 0 and sx) or (sy > 0 and sy) or 0)
+    if m > 0 then
+        if not (m <= 30 and r * 2 >= m - 1) then r = _G._nv_sq(r) end
+    elseif r < 24 then
+        r = _G._nv_sq(r)
+    end
+    return UI.new("UICorner", {CornerRadius = UDim.new(0, r)}, item)
+end
 function UI.stroke(item, transparency, color)
     local stroke = UI.new("UIStroke", {Color = color or UI.C.Line, Transparency = transparency or 0.3, Thickness = 1}, item)
     if item and (item:IsA("TextLabel") or item:IsA("TextButton") or item:IsA("TextBox")) then stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border end
@@ -47410,7 +47530,7 @@ function UI.ring(item,label)
     local layer=item:IsDescendantOf(UI.Content) and UI.Content or UI.Main
     local corner=item:FindFirstChildOfClass("UICorner")
     local root=UI.new("Frame",{Name="LyraSpotlight",BackgroundColor3=UI.C.Accent,BackgroundTransparency=0.9,BorderSizePixel=0,ZIndex=60},layer)
-    UI.new("UICorner",{CornerRadius=corner and corner.CornerRadius or UDim.new(0,14)},root)
+    UI.new("UICorner",{CornerRadius=corner and corner.CornerRadius or UDim.new(0,6)},root)
     local edge=UI.new("UIStroke",{Color=UI.C.Accent,Thickness=2.5,Transparency=1},root)
     local tag=UI.new("TextLabel",{Name="Tag",AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,0,0,-6),AutomaticSize=Enum.AutomaticSize.X,Size=UDim2.fromOffset(0,22),
         BackgroundColor3=UI.C.Accent,Text=label,TextColor3=UI.C.Base,Font=UI.Font.Bold,TextSize=UI.size(11),BorderSizePixel=0,ZIndex=61},root)
@@ -48233,42 +48353,10 @@ function UI.statusPing(kind)
     ripple.Size=UDim2.fromScale(1,1); ripple.BackgroundTransparency=0.3
     UI.tween(ripple,{Size=UDim2.fromScale(3,3),BackgroundTransparency=1},0.6,Enum.EasingStyle.Quad)
 end
--- [Scars] no modo embutido UI.Visible fica sempre true, entao o blur ficava ligado mesmo com a janela
--- do Skin Changer fechada. Aqui checa se o host realmente esta na tela.
-function UI.hostShown()
-    if not UI.Embedded then return true end
-    local host=UI.EmbeddedHost
-    if not(host and host:IsDescendantOf(game)) then return false end
-    local node=host
-    while node do
-        if node:IsA('GuiObject') and not node.Visible then return false end
-        if node:IsA('LayerCollector') and node.Enabled==false then return false end
-        if node:IsA('CanvasGroup') and node.GroupTransparency>=0.98 then return false end
-        node=node.Parent
-    end
-    return true
-end
-function UI.blurGoal()
-    return UI.Visible and UI.hostShown() and not UI.Minimized and Store.Settings.GlassBlur and not Store.Settings.LowEffects and not UI.Motion.Auto and 9 or 0
-end
 function UI.effects(keepOrb)
     if not keepOrb then UI.Orb.Visible=(not UI.Visible or UI.Minimized) and Store.Settings.MobileOrb==true end
     local rich=UI.motion()=="full"
-    UI.tween(UI.Blur,{Size=UI.blurGoal()},0.25)
-    if UI.Embedded and not UI.BlurWatch then
-        UI.BlurWatch=true
-        task.spawn(function()
-            local last=nil
-            while App.alive() and UI.Blur and UI.Blur.Parent do
-                local shown=UI.hostShown()
-                if shown~=last then
-                    last=shown
-                    pcall(function() UI.tween(UI.Blur,{Size=UI.blurGoal()},0.25) end)
-                end
-                task.wait(0.1)
-            end
-        end)
-    end
+    UI.tween(UI.Blur,{Size=UI.Visible and not UI.Minimized and Store.Settings.GlassBlur and not Store.Settings.LowEffects and not UI.Motion.Auto and 9 or 0},0.25)
     UI.Main.BackgroundTransparency=UI.Embedded and 1 or (Store.Settings.LowEffects and 0 or 0.12)
     UI.Glow.Visible=not Store.Settings.LowEffects and not UI.Motion.Auto
     if rich and UI.Orb.Visible then UI.pulse(UI.OrbRing,{Transparency=0.7},1.5) else UI.stopPulse(UI.OrbRing,{Transparency=0.15}) end
@@ -52096,7 +52184,7 @@ function UI.buildCreator()
     local platform=UI.text(header,"GITHUB PROFILE",10,UI.C.Accent,true); platform.Position=UDim2.fromOffset(64,0); platform.Size=UDim2.new(1,-64,0,16)
     local name=UI.text(header,App.Creator.Name,19,nil,true); name.Position=UDim2.fromOffset(64,15); name.Size=UDim2.new(1,-64,0,24)
     local handle=UI.text(header,"@lyraEz",11,UI.C.Muted); handle.Position=UDim2.fromOffset(64,37); handle.Size=UDim2.new(1,-64,0,16)
-    local bio=UI.paragraph(github,"The moon reminds me that even in darkness, there's always a <b><font color=\"#CBB8FF\">beautiful light</font></b>",12,UI.C.Text,false,2)
+    local bio=UI.paragraph(github,"The moon reminds me that even in darkness, there's always a <b><font color=\"#FFFFFF\">beautiful light</font></b>",12,UI.C.Text,false,2)
     bio.RichText=true
     finishCard(github,3,"GitHub",App.Creator.GitHub)
 end
@@ -58318,9 +58406,9 @@ function UI.Decor.apply()
         table.insert(UI.Decor.Items, {Spec = spec, Anchor = anchor, Label = label, Shadow = shadow, Thread = thread, Phase = spec.Phase or index * 0.9})
     end
     if set.Lights then
-        local wire = UI.new("Frame", {Position = UDim2.new(0, 26, 0, -1), Size = UDim2.new(1, -52, 0, 2), BackgroundColor3 = Color3.fromRGB(40, 70, 52), BorderSizePixel = 0, ZIndex = 2}, layer)
+        local wire = UI.new("Frame", {Position = UDim2.new(0, 26, 0, -1), Size = UDim2.new(1, -52, 0, 2), BackgroundColor3 = Color3.fromRGB(37,38,42), BorderSizePixel = 0, ZIndex = 2}, layer)
         UI.Decor.Bulbs = {}
-        local colors = {Color3.fromRGB(255, 86, 86), Color3.fromRGB(255, 206, 84), Color3.fromRGB(90, 214, 120), Color3.fromRGB(110, 170, 255)}
+        local colors = {Color3.fromRGB(255, 86, 86), Color3.fromRGB(255, 206, 84), Color3.fromRGB(255,255,255), Color3.fromRGB(110, 170, 255)}
         for index = 0, 17 do
             local bulb = UI.new("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(index / 17, 0, 0, index % 2 == 0 and 1 or 3), Size = UDim2.fromOffset(7, 10),
                 BackgroundColor3 = colors[index % #colors + 1], BorderSizePixel = 0, ZIndex = 3}, wire)
@@ -60025,7 +60113,7 @@ Avatars ready: 	Avatares prontos: 	Avatares listos: 	Готово аватаро
 cooldown 	intervalo 	espera 	пауза 	jeda 	thời gian chờ
 The cycle ended, but the initial appearance is unknown.	O ciclo terminou, mas o visual inicial é desconhecido.	El ciclo terminó, pero no se conoce la apariencia inicial.	Цикл закончился, но исходный образ неизвестен.	Siklus selesai, tapi tampilan awalnya tidak diketahui.	Vòng lặp đã kết thúc, nhưng không rõ giao diện ban đầu.
 Invalid profile photo	Foto de perfil inválida	Foto de perfil no válida	Неверное фото профиля	Foto profil tidak valid	Ảnh hồ sơ không hợp lệ
-The moon reminds me that even in darkness, there's always a <b><font color="#CBB8FF">beautiful light</font></b>	A lua me lembra que, mesmo no escuro, sempre existe uma <b><font color="#CBB8FF">luz bonita</font></b>	La luna me recuerda que, incluso en la oscuridad, siempre hay una <b><font color="#CBB8FF">luz hermosa</font></b>	Луна напоминает мне, что даже во тьме всегда есть <b><font color="#CBB8FF">красивый свет</font></b>	Bulan mengingatkanku bahwa bahkan dalam gelap, selalu ada <b><font color="#CBB8FF">cahaya yang indah</font></b>	Mặt trăng nhắc tôi rằng ngay cả trong bóng tối, vẫn luôn có một <b><font color="#CBB8FF">ánh sáng tuyệt đẹp</font></b>
+The moon reminds me that even in darkness, there's always a <b><font color="#FFFFFF">beautiful light</font></b>	A lua me lembra que, mesmo no escuro, sempre existe uma <b><font color="#FFFFFF">luz bonita</font></b>	La luna me recuerda que, incluso en la oscuridad, siempre hay una <b><font color="#FFFFFF">luz hermosa</font></b>	Луна напоминает мне, что даже во тьме всегда есть <b><font color="#FFFFFF">красивый свет</font></b>	Bulan mengingatkanku bahwa bahkan dalam gelap, selalu ada <b><font color="#FFFFFF">cahaya yang indah</font></b>	Mặt trăng nhắc tôi rằng ngay cả trong bóng tối, vẫn luôn có một <b><font color="#FFFFFF">ánh sáng tuyệt đẹp</font></b>
 Left Arm	Braço esquerdo	Brazo izquierdo	Левая рука	Lengan kiri	Tay trái
 Right Arm	Braço direito	Brazo derecho	Правая рука	Lengan kanan	Tay phải
 Left Leg	Perna esquerda	Pierna izquierda	Левая нога	Kaki kiri	Chân trái
@@ -60528,7 +60616,7 @@ end
 _G.Copier_Cleanup=cleanup
 
 local built,buildError=xpcall(function()
-    pcall(Lang.load, Store.Settings.Language)
+    pcall(Lang.load, Store.Settings.Language); pcall(Lang.follow)
     -- Start hidden without the floating button waits (2 s at most) to know if chat can reopen the window.
     UI.detectChat()
     if Store.Settings.StartHidden and not Store.Settings.MobileOrb then
@@ -60630,7 +60718,7 @@ builders[9]=function(panel)
         return createInstance(class,props)
     end
     local function corner(object,radius)
-        make('UICorner',object,{CornerRadius=UDim.new(0,radius or 10)})
+        make('UICorner',object,{CornerRadius=UDim.new(0,_G._nv_sq(radius or 10))})
     end
     local function label(parent,text,size,pos,dim,props)
         local p={BackgroundTransparency=1,BorderSizePixel=0,Position=pos,Size=dim,Font=Enum.Font.GothamMedium,
@@ -60654,38 +60742,37 @@ builders[9]=function(panel)
     end
     local function card(parent,pos,dim,radius,z)
         local frame=make('Frame',parent,{Position=pos,Size=dim,BorderSizePixel=0,BackgroundTransparency=0,ZIndex=z or 158})
-        shade(frame,Color3.fromRGB(28,28,31),Color3.fromRGB(15,15,17))
-        corner(frame,radius or 18)
+        shade(frame,Color3.fromRGB(37,38,42),Color3.fromRGB(23,24,27))
+        corner(frame,(type(radius)=='number' and radius>=18) and 14 or (radius or 14))
         rim(frame)
         return frame
     end
     local function chip(parent,iconName,pos,size,z)
         local frame=make('Frame',parent,{Position=pos,Size=UDim2.fromOffset(size,size),BorderSizePixel=0,ZIndex=z or 162})
-        local fill=shade(frame,Color3.fromRGB(62,62,68),Color3.fromRGB(32,32,36))
-        make('UICorner',frame,{CornerRadius=UDim.new(1,0)})
-        local edge=rim(frame,0.72,0.94)
+        local fill=shade(frame,Color3.fromRGB(46,48,53),Color3.fromRGB(37,38,42))
+        make('UICorner',frame,{CornerRadius=UDim.new(0,6)})
+        local edge=rim(frame,0.28,0.48)
         if _G._nv_tone then pcall(_G._nv_tone,fill,edge:FindFirstChildOfClass('UIGradient')) end
         local icon=make('ImageLabel',frame,{BackgroundTransparency=1,AnchorPoint=Vector2.new(0.5,0.5),
-            Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromScale(0.5,0.5),ImageColor3=WHITE,ZIndex=(z or 162)+1})
+            Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromScale(0.5,0.5),ImageColor3=C.ACCENT,ZIndex=(z or 162)+1})
         if _G._nv_setIcon then pcall(_G._nv_setIcon,icon,iconName) end
         return frame
     end
-    -- botao em formato de pilula; primary = branco com texto escuro
     local function button(parent,text,pos,dim,callback,props)
-        local p={Position=pos,Size=dim,Text=text,BackgroundColor3=WHITE,BackgroundTransparency=0.92,
+        local p={Position=pos,Size=dim,Text=text,BackgroundColor3=C.CARD,BackgroundTransparency=0.1,
             BorderSizePixel=0,TextColor3=C.TEXT,TextSize=12,Font=Enum.Font.GothamBold,AutoButtonColor=false,
             TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=161}
         local primary=false
         for key,value in props or {} do
             if key=='primary' then primary=value else p[key]=value end
         end
-        if primary then p.BackgroundColor3=Color3.fromRGB(240,240,242); p.BackgroundTransparency=0; p.TextColor3=INK end
+        if primary then p.BackgroundColor3=C.ACCENT; p.BackgroundTransparency=0; p.TextColor3=Color3.fromRGB(23,24,27) end
         local b=make('TextButton',parent,p)
-        make('UICorner',b,{CornerRadius=UDim.new(1,0)})
+        make('UICorner',b,{CornerRadius=UDim.new(0,6)})
         local rest=b.BackgroundTransparency
         b.MouseEnter:Connect(function()
             rest=b.BackgroundTransparency
-            tween(b,TweenInfo.new(0.15),{BackgroundTransparency=primary and 0.12 or math.max(0,rest-0.05)})
+            tween(b,TweenInfo.new(0.15),{BackgroundTransparency=primary and 0.1 or math.max(0,rest-0.08)})
         end)
         b.MouseLeave:Connect(function() tween(b,TweenInfo.new(0.2),{BackgroundTransparency=rest}) end)
         if _G._nv_pressable then pcall(_G._nv_pressable,b,0.95) end
@@ -60693,16 +60780,16 @@ builders[9]=function(panel)
         return b
     end
     local function field(parent,placeholder,pos,dim,props)
-        local p={Position=pos,Size=dim,Text='',PlaceholderText=placeholder,PlaceholderColor3=Color3.fromRGB(118,118,124),
-            BackgroundColor3=WHITE,BackgroundTransparency=0.94,BorderSizePixel=0,TextColor3=C.TEXT,
+        local p={Position=pos,Size=dim,Text='',PlaceholderText=placeholder,PlaceholderColor3=C.DIM,
+            BackgroundColor3=C.PANEL,BackgroundTransparency=0.1,BorderSizePixel=0,TextColor3=C.TEXT,
             Font=Enum.Font.GothamMedium,TextSize=13,TextXAlignment=Enum.TextXAlignment.Left,
             ClearTextOnFocus=false,ClipsDescendants=true,ZIndex=161}
         for key,value in props or {} do p[key]=value end
         local box=make('TextBox',parent,p)
-        corner(box,p.MultiLine and 14 or 17)
-        local edge=rim(box,0.9,0.95)
-        box.Focused:Connect(function() edge.Thickness=1.6 end)
-        box.FocusLost:Connect(function() edge.Thickness=1 end)
+        corner(box,10)
+        local edge=rim(box,0.3,0.45)
+        box.Focused:Connect(function() edge.Color=C.ACCENT; edge.Thickness=1.5 end)
+        box.FocusLost:Connect(function() edge.Color=WHITE; edge.Thickness=1 end)
         make('UIPadding',box,{PaddingLeft=UDim.new(0,14),PaddingRight=UDim.new(0,14)})
         return box
     end
@@ -61037,7 +61124,7 @@ builders[9]=function(panel)
                     end
                     evaluated=false; hint.Text=''; refresh()
                 end,{LayoutOrder=index,BackgroundTransparency=0.96})
-                item:FindFirstChildOfClass('UICorner').CornerRadius=UDim.new(0,14)
+                item:FindFirstChildOfClass('UICorner').CornerRadius=UDim.new(0,6)
                 label(item,(row.expr:gsub('%*','×'):gsub('/','÷')),11,UDim2.fromOffset(8,4),UDim2.new(1,-16,0,16),
                     {TextColor3=C.DIM,TextXAlignment=Enum.TextXAlignment.Right})
                 label(item,'= '..row.result,14,UDim2.fromOffset(8,21),UDim2.new(1,-16,0,18),
